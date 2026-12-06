@@ -20,7 +20,9 @@ public class DragonSkillController : MonoBehaviourPun
     private DragonSkillInput masukan;
     private DragonPhysicsHandler fisik;
     private DragonSkillNetwork jaringan;
+    private BiomeProgression konfigurasiMap;
     private readonly Dictionary<DragonSkillType, DragonSkillBase> daftarSkill = new();
+    private readonly HashSet<DragonSkillType> skillTidakTersedia = new();
     private bool sedangMati;
 
     private void Awake()
@@ -49,6 +51,16 @@ public class DragonSkillController : MonoBehaviourPun
         SkillBerganti?.Invoke(DragonSkillType.Push);
         SkillBerganti?.Invoke(DragonSkillType.Destroy);
         SkillBerganti?.Invoke(DragonSkillType.SteelSkin);
+
+        konfigurasiMap = BiomeProgression.Instance;
+        if (konfigurasiMap == null) return;
+
+        foreach (KeyValuePair<DragonSkillType, DragonSkillBase> pasangan in daftarSkill)
+        {
+            if (konfigurasiMap.SkillTersedia(pasangan.Key)) continue;
+            pasangan.Value.OnKeluar();
+            skillTidakTersedia.Add(pasangan.Key);
+        }
     }
 
     private void OnDisable()
@@ -79,14 +91,20 @@ public class DragonSkillController : MonoBehaviourPun
         }
 
         masukan.Sampel();
-        foreach (DragonSkillBase skill in daftarSkill.Values)
-            skill.OnUpdateSkill();
+        foreach (KeyValuePair<DragonSkillType, DragonSkillBase> pasangan in daftarSkill)
+        {
+            if (!skillTidakTersedia.Contains(pasangan.Key))
+                pasangan.Value.OnUpdateSkill();
+        }
     }
 
     private void FixedUpdate()
     {
         if (fisik.Mati) return;
-        foreach (DragonSkillBase skill in daftarSkill.Values)
-            skill.OnFixedUpdateSkill();
+        foreach (KeyValuePair<DragonSkillType, DragonSkillBase> pasangan in daftarSkill)
+        {
+            if (!skillTidakTersedia.Contains(pasangan.Key))
+                pasangan.Value.OnFixedUpdateSkill();
+        }
     }
 }

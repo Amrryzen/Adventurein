@@ -151,6 +151,68 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!1 &1424911541066595512
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1950137033109422879}
+  m_Layer: 0
+  m_Name: Asal Sutra
+  m_TagString: Untagged
+  m_Icon: {fileID: 3443629218296621865, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1950137033109422879
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1424911541066595512}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: 0.622, y: 0.248, z: -14.032}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8300163345505210497}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2156480655305857898
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8416881736417295296}
+  m_Layer: 0
+  m_Name: KeyAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8416881736417295296
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2156480655305857898}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: 0.015, y: 0.715, z: -14.357}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8300163345505210497}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!1 &2443115754914375424
 GameObject:
   m_ObjectHideFlags: 0
@@ -161,6 +223,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5963889037472768457}
   - component: {fileID: 6490901788271792236}
+  - component: {fileID: 6502153987142212343}
   m_Layer: 0
   m_Name: LimauAuraLight
   m_TagString: Untagged
@@ -248,6 +311,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &6502153987142212343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2443115754914375424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1001 &5269082247065076303
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -268,6 +360,10 @@ PrefabInstance:
       propertyPath: animator
       value: 
       objectReference: {fileID: 3598245750574452133}
+    - target: {fileID: 1048208014458139966, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      propertyPath: jedaRespawn
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 1084431470256670741, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -326,24 +422,36 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Height
-      value: 3.680561
+      value: 1.5151515
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Radius
-      value: 0.6069823
+      value: 0.3685267
+      objectReference: {fileID: 0}
+    - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      propertyPath: m_Center.x
+      value: 1.0321903
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Center.y
-      value: 0.6069823
+      value: 1.0222316
+      objectReference: {fileID: 0}
+    - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      propertyPath: m_Center.z
+      value: -0.06999993
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Direction
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      propertyPath: m_ProvidesContacts
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8821570923467463386, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: keyAnchor
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 8416881736417295296}
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 2152217171095211631, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
@@ -460,6 +568,7 @@ MonoBehaviour:
   lapisBidik:
     serializedVersion: 2
     m_Bits: 4294967295
+  asalSutra: {fileID: 1950137033109422879}
   offsetTangan: {x: 0, y: 0.5, z: 0}
   spring: 6
   damper: 7
@@ -579,13 +688,9 @@ MonoBehaviour:
   jaringan: {fileID: 1442849058313164261}
   sutra: {fileID: 3441098602569376394}
   aura: {fileID: 5026268497969797410}
-  animator: {fileID: 0}
+  animator: {fileID: 3598245750574452133}
   paramInflated: IsInflated
   paramGlowing: IsGlowing
-  paramSwinging: IsSwinging
-  paramPulling: IsPulling
-  triggerSilkShoot: SilkShoot
-  paramAimY: AimY
   triggerInflateIn: InflateIn
   triggerInflateOut: InflateOut
   triggerGlowOn: GlowOn
@@ -659,7 +764,13 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 88bba6a9a937bc54a873e361d294b7ca, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1950137033109422879}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 88bba6a9a937bc54a873e361d294b7ca, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8416881736417295296}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 88bba6a9a937bc54a873e361d294b7ca, type: 3}
       insertIndex: -1

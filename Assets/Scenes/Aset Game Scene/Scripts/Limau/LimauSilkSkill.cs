@@ -1,13 +1,12 @@
-using System.Collections;
 using UnityEngine;
 
 /// <summary>
 /// LEVEL 3 - GRAPPLING SILK.
 /// Tekan C untuk menembak sutra ke arah bidik. Tahan klik kanan untuk membidik dengan mouse.
-///  - Mengenai objek bertag "GrapplePoint": Limau BERAYUN (SpringJoint lokal di client Limau).
+///  - Mengenai objek bertag "GrapplePoint": Limau otomatis ditarik ke titik tersebut.
 ///  - Mengenai teman (komponen TargetSutra): teman DITARIK ke Limau (fisikanya dijalankan
 ///    di client teman, dipicu lewat RPC).
-/// Tekan E lagi (atau Lompat saat berayun) untuk melepas.
+/// Tekan C lagi atau Lompat untuk melepas.
 /// </summary>
 public class LimauSilkSkill : LimauSkillBase
 {
@@ -16,23 +15,26 @@ public class LimauSilkSkill : LimauSkillBase
     [Header("Umum")]
     [SerializeField] private float cooldownTembak = 0.4f;
     [SerializeField] private bool lepasDenganLompat = true;
-    [Tooltip("Setelah sutra dilepas, kontrol fisika ditahan sebentar agar momentum ayunan tidak langsung hilang.")]
-    [SerializeField] private float jedaMomentum = 0.25f;
 
-    [Header("Menarik teman")]
+    [Header("Menarik Dragon")]
     [SerializeField] private float kecepatanTarik = 6f;
-    [Tooltip("Sutra otomatis lepas saat teman sudah sedekat ini.")]
+    [Tooltip("Sutra otomatis lepas saat Dragon sudah sedekat ini.")]
     [SerializeField] private float jarakSelesaiTarik = 1.5f;
+    [Tooltip("Batas waktu tarikan sebelum sutra dilepas otomatis.")]
     [SerializeField] private float waktuMaksTarik = 5f;
+
+    [Header("Tarik Limau ke titik")]
+    [SerializeField, Min(0.1f)] private float kecepatanTarikLimau = 9f;
+    [SerializeField, Min(0.1f)] private float jarakBerhentiDariTitik = 0.35f;
 
     private bool terpasang;
     private bool menarikTeman;
+    private bool menarikLimauKeTitik;
     private Transform temanTransform;
     private TargetSutra jangkar;
     private bool adaJangkar;
     private float waktuPasang;
     private float cooldownSelesai;
-    private Coroutine alurMomentum;
 
     public override void OnUpdateSkill()
     {
@@ -50,6 +52,9 @@ public class LimauSilkSkill : LimauSkillBase
                 (temanTransform == null ||
                  Vector3.Distance(Sutra.AsalSutra, temanTransform.position) <= jarakSelesaiTarik ||
                  Time.time - waktuPasang > waktuMaksTarik))
+                lepas = true;
+
+            if (menarikLimauKeTitik && Time.time - waktuPasang > waktuMaksTarik)
                 lepas = true;
 
             if (lepas) Lepas();
@@ -71,17 +76,14 @@ public class LimauSilkSkill : LimauSkillBase
 
     public override void OnFixedUpdateSkill()
     {
-        if (terpasang && !menarikTeman)
-            Sutra.UpdateAyunan(Masukan.Horizontal, Masukan.Vertikal);
+        if (menarikLimauKeTitik &&
+            Sutra.UpdateTarikanKeTitik(kecepatanTarikLimau, jarakBerhentiDariTitik))
+            Lepas();
     }
 
     public override void OnKeluar()
     {
         if (terpasang) Lepas();
-
-        // Mati / ganti level: kembalikan kontrol SEKARANG, tanpa menunggu jeda momentum.
-        if (alurMomentum != null) StopCoroutine(alurMomentum);
-        alurMomentum = null;
         Sutra.SetKontrolFisika(false);
     }
 
@@ -90,18 +92,13 @@ public class LimauSilkSkill : LimauSkillBase
         terpasang = true;
         waktuPasang = Time.time;
         menarikTeman = hasil.teman != null;
+        menarikLimauKeTitik = !menarikTeman;
         temanTransform = menarikTeman ? hasil.teman.TitikTambat : null;
         jangkar = hasil.jangkar;
         adaJangkar = jangkar != null;
 
-        if (alurMomentum != null)
-        {
-            StopCoroutine(alurMomentum);
-            alurMomentum = null;
-        }
-
-        if (!menarikTeman)
-            Sutra.PasangAyunan(hasil.titik);
+        if (menarikLimauKeTitik)
+            Sutra.MulaiTarikanKeTitik(hasil.titik);
 
         Jaringan.KirimSutraTerpasang(
             hasil.titik,
@@ -111,26 +108,15 @@ public class LimauSilkSkill : LimauSkillBase
 
     private void Lepas()
     {
-        bool adaAyunan = Sutra.Mengayun;
-
         terpasang = false;
         menarikTeman = false;
+        menarikLimauKeTitik = false;
         temanTransform = null;
         jangkar = null;
         adaJangkar = false;
         cooldownSelesai = Time.time + cooldownTembak;
 
-        Sutra.LepasAyunan();
+        Sutra.HentikanTarikanKeTitik();
         Jaringan.KirimSutraLepas();
-
-        if (adaAyunan)
-            alurMomentum = StartCoroutine(KembalikanKontrol());
-    }
-
-    private IEnumerator KembalikanKontrol()
-    {
-        yield return new WaitForSeconds(jedaMomentum);
-        Sutra.SetKontrolFisika(false);
-        alurMomentum = null;
     }
 }

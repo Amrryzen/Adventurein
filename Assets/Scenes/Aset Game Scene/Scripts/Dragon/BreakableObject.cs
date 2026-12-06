@@ -76,7 +76,9 @@ public class BreakableObject : MonoBehaviourPun
         if (!pemain.CustomProperties.TryGetValue(KarakterPemain.Kunci, out object nilai))
             return true;
 
-        return !(nilai is string nama) || string.Equals(nama, "Dragon", System.StringComparison.OrdinalIgnoreCase);
+        return !(nilai is string nama) ||
+               string.Equals(nama, "Dragon", System.StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(nama, "PlayerDragon", System.StringComparison.OrdinalIgnoreCase);
     }
 
     [PunRPC]

@@ -25,9 +25,12 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
     [Header("Parameter Animator")]
     [SerializeField] private string paramSpeed = "Speed";
     [SerializeField] private string paramGrounded = "Grounded";
+    [SerializeField] private string triggerJumpStart = "JumpStart";
 
     private Rigidbody rb;
     private CapsuleCollider col;
+    private int hJumpStart;
+    private bool adaTriggerJumpStart;
     private float input;
     private bool jumpDitekan;
     private bool mati;
@@ -37,6 +40,7 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
 
     private float animSpeed;
     private bool grounded;
+    private bool menungguGroundedPalsu;
     private float arahHadap = 1f;
 
     public bool TahanLompat => photonView.IsMine && Input.GetButton("Jump");
@@ -47,6 +51,20 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
     {
         rb = GetComponent<Rigidbody>();
         col = GetComponent<CapsuleCollider>();
+        hJumpStart = Animator.StringToHash(triggerJumpStart);
+        if (animator != null)
+        {
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+            {
+                if (parameter.nameHash == hJumpStart &&
+                    parameter.type == AnimatorControllerParameterType.Trigger)
+                {
+                    adaTriggerJumpStart = true;
+                    break;
+                }
+            }
+        }
+
         rb.constraints = RigidbodyConstraints.FreezeRotation | RigidbodyConstraints.FreezePositionZ;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
     }
@@ -107,7 +125,7 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
 
         if (KontrolFisikaDilepas) return;
 
-        grounded = CekTanah();
+        grounded = CekTanah() && rb.linearVelocity.y <= 0.1f;
 
         Vector3 v = rb.linearVelocity;
         v.x = Mathf.Abs(DorongLuarX) > 0.001f ? DorongLuarX : input * kecepatan;
@@ -115,6 +133,7 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
         if (jumpDitekan && grounded && v.y <= 0.1f)
         {
             v.y = kecepatanLompat;
+            MulaiAnimasiLompat();
             if (GameAudio.Instance != null)
                 GameAudio.Instance.PlayJump();
         }
@@ -175,6 +194,31 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
         Vector3 v = rb.linearVelocity;
         v.y = kekuatan;
         rb.linearVelocity = v;
+        MulaiAnimasiLompat();
+    }
+
+    private void MulaiAnimasiLompat()
+    {
+        grounded = false;
+        SetTriggerJumpStart();
+
+        photonView.RPC(nameof(RPC_MulaiAnimasiLompat), RpcTarget.Others);
+    }
+
+    [PunRPC]
+    private void RPC_MulaiAnimasiLompat(PhotonMessageInfo info)
+    {
+        if (info.Sender == null || info.Sender.ActorNumber != photonView.OwnerActorNr) return;
+
+        grounded = false;
+        menungguGroundedPalsu = true;
+        SetTriggerJumpStart();
+    }
+
+    private void SetTriggerJumpStart()
+    {
+        if (adaTriggerJumpStart && animator != null && animator.gameObject.activeInHierarchy)
+            animator.SetTrigger(hJumpStart);
     }
 
     private IEnumerator AlurMati()
@@ -210,8 +254,12 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
 
     private bool CekTanah()
     {
-        float r = Mathf.Min(col.bounds.extents.x, col.bounds.extents.z) * 0.9f;
-        float jarak = col.bounds.extents.y - r + 0.05f;
+        float r = Mathf.Min(
+            col.bounds.extents.x,
+            col.bounds.extents.y,
+            col.bounds.extents.z
+        ) * 0.9f;
+        float jarak = Mathf.Max(0.05f, col.bounds.extents.y - r + 0.05f);
 
         RaycastHit[] hits = Physics.SphereCastAll(
             col.bounds.center,
@@ -263,7 +311,13 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
         else
         {
             animSpeed = (float)stream.ReceiveNext();
-            grounded = (bool)stream.ReceiveNext();
+            bool groundedDiterima = (bool)stream.ReceiveNext();
+            if (menungguGroundedPalsu)
+            {
+                if (!groundedDiterima) menungguGroundedPalsu = false;
+                else groundedDiterima = false;
+            }
+            grounded = groundedDiterima;
             arahHadap = (float)stream.ReceiveNext();
         }
     }

@@ -22,6 +22,7 @@ public class DragonPushSkill : DragonSkillBase
     private bool mendorong;
     private bool menarik;
     private bool aksiAktif;
+    private bool arahTarikAktif;
     private float arahTarik;
     private bool sudahPeringatan;
 
@@ -77,7 +78,7 @@ public class DragonPushSkill : DragonSkillBase
                     : $"Push mulai pada '{target.name}'");
             target.AmbilKendali();
         }
-        SetMendorong(mendorong || menarik);
+        SetMendorong(mendorong || menarik, menarik);
     }
 
     public override void OnFixedUpdateSkill()
@@ -94,14 +95,22 @@ public class DragonPushSkill : DragonSkillBase
     {
         if (target != null) target.LepasKendali();
         target = null;
-        SetMendorong(false);
+        SetMendorong(false, false);
     }
 
-    private void SetMendorong(bool nilai)
+    private void SetMendorong(bool nilai, bool tarik)
     {
-        if (aksiAktif == nilai) return;
-        aksiAktif = nilai;
-        Jaringan.KirimSkillAktif(Tipe, nilai);
+        if (aksiAktif != nilai)
+        {
+            aksiAktif = nilai;
+            Jaringan.KirimSkillAktif(Tipe, nilai);
+        }
+
+        bool tarikAktif = nilai && tarik;
+        if (arahTarikAktif == tarikAktif) return;
+
+        arahTarikAktif = tarikAktif;
+        Jaringan.KirimModeTarik(tarikAktif);
     }
 
     private void PeringatanSekali(Collider kol)

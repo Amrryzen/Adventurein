@@ -67,6 +67,9 @@ MonoBehaviour:
   - RPC_Parry
   - RPC_Pingsan
   - RPC_Serang
+  - RPC_InflateBounce
+  - RPC_MulaiAnimasiLompat
+  - RPC_ModeTarik
   DisableAutoOpenWizard: 1
   ShowSettings: 1
   DevRegionSetOnce: 0

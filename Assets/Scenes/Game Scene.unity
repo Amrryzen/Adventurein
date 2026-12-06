@@ -471,8 +471,8 @@ MonoBehaviour:
   titikSpawn:
   - {fileID: 1726239994}
   - {fileID: 373508299}
-  - {fileID: 64431374}
-  - {fileID: 1898746895}
+  - {fileID: 0}
+  - {fileID: 0}
   namaPrefab: Player
 --- !u!4 &35543348
 Transform:
@@ -556,6 +556,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BiomeProgression
   levelAwal: 1
+  limauInflateTersedia: 1
+  limauBioluminesensiTersedia: 1
+  limauGrapplingSilkTersedia: 1
+  dragonPushTersedia: 1
+  dragonDestroyTersedia: 1
+  dragonSteelSkinTersedia: 1
 --- !u!114 &53375634
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -592,37 +598,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &64431373
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 64431374}
-  m_Layer: 0
-  m_Name: Point 3
-  m_TagString: Untagged
-  m_Icon: {fileID: -5442936267250999957, guid: 0000000000000000d000000000000000, type: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &64431374
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 64431373}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.919, y: -0.15799999, z: -0.47}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1937584336}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &71793775
 GameObject:
@@ -3663,37 +3638,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
---- !u!1 &1898746894
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1898746895}
-  m_Layer: 0
-  m_Name: Point 4
-  m_TagString: Untagged
-  m_Icon: {fileID: -5938655980376293919, guid: 0000000000000000d000000000000000, type: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1898746895
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1898746894}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.915, y: -0.15799999, z: -0.47}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1937584336}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1902808433
 GameObject:
   m_ObjectHideFlags: 0
@@ -3878,8 +3822,6 @@ Transform:
   m_Children:
   - {fileID: 1726239994}
   - {fileID: 373508299}
-  - {fileID: 64431374}
-  - {fileID: 1898746895}
   m_Father: {fileID: 1228442849}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1978928248
@@ -4156,6 +4098,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 33e70583c077ed24b947bbe3da640daa, type: 3}
       propertyPath: m_Name
       value: Model Bouncer
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 33e70583c077ed24b947bbe3da640daa, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

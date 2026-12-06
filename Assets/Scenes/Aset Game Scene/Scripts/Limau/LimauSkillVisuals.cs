@@ -10,10 +10,6 @@ public class LimauSkillVisuals : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private string paramInflated = "IsInflated";   // bool
     [SerializeField] private string paramGlowing = "IsGlowing";     // bool
-    [SerializeField] private string paramSwinging = "IsSwinging";   // bool (sutra ke titik gantung / jangkar)
-    [SerializeField] private string paramPulling = "IsPulling";     // bool (sutra menarik teman)
-    [SerializeField] private string triggerSilkShoot = "SilkShoot"; // trigger
-    [SerializeField] private string paramAimY = "AimY";             // float -1 (bawah) .. 1 (atas)
     [SerializeField] private string triggerInflateIn = "InflateIn";
     [SerializeField] private string triggerInflateOut = "InflateOut";
     [SerializeField] private string triggerGlowOn = "GlowOn";
@@ -21,7 +17,7 @@ public class LimauSkillVisuals : MonoBehaviour
     [SerializeField] private string triggerInflateBounce = "InflateBounce";
 
     private readonly HashSet<int> paramAda = new();
-    private int hInflated, hGlowing, hSwinging, hPulling, hShoot, hAimY;
+    private int hInflated, hGlowing;
     private int hInflateIn, hInflateOut, hGlowOn, hGlowOff, hInflateBounce;
 
     [Header("Sutra (LineRenderer)")]
@@ -53,10 +49,6 @@ public class LimauSkillVisuals : MonoBehaviour
 
         hInflated = Animator.StringToHash(paramInflated);
         hGlowing = Animator.StringToHash(paramGlowing);
-        hSwinging = Animator.StringToHash(paramSwinging);
-        hPulling = Animator.StringToHash(paramPulling);
-        hShoot = Animator.StringToHash(triggerSilkShoot);
-        hAimY = Animator.StringToHash(paramAimY);
         hInflateIn = Animator.StringToHash(triggerInflateIn);
         hInflateOut = Animator.StringToHash(triggerInflateOut);
         hGlowOn = Animator.StringToHash(triggerGlowOn);
@@ -105,6 +97,7 @@ public class LimauSkillVisuals : MonoBehaviour
         jaringan.SkillAktifBerubah += SaatSkillAktif;
         jaringan.SutraTerpasang += SaatSutraTerpasang;
         jaringan.SutraLepas += SaatSutraLepas;
+        jaringan.InflateBounce += SaatInflateBounce;
     }
 
     private void OnDisable()
@@ -113,6 +106,7 @@ public class LimauSkillVisuals : MonoBehaviour
         jaringan.SkillAktifBerubah -= SaatSkillAktif;
         jaringan.SutraTerpasang -= SaatSutraTerpasang;
         jaringan.SutraLepas -= SaatSutraLepas;
+        jaringan.InflateBounce -= SaatInflateBounce;
     }
 
     private void SaatSkillAktif(LimauSkillType tipe, bool aktif)
@@ -143,18 +137,9 @@ public class LimauSkillVisuals : MonoBehaviour
     {
         sutraAktif = true;
 
-        // Target null = berayun (titik gantung / Dragon Steel Skin sebagai jangkar); non-null = menarik teman.
-        SetBool(hSwinging, target == null);
-        SetBool(hPulling, target != null);
-        if (animator != null && paramAda.Contains(hShoot)) animator.SetTrigger(hShoot);
-        if (sutra != null && animator != null && paramAda.Contains(hAimY))
-        {
-            Vector3 selisihBidik = (target != null ? target.position : titik) - sutra.AsalSutra;
-            animator.SetFloat(hAimY, selisihBidik.sqrMagnitude > 0.0001f ? Mathf.Clamp(selisihBidik.normalized.y, -1f, 1f) : 0f);
-        }
         titikTujuan = titik;
         targetIkut = target;
-        panjangTampil = 0f; // mulai animasi meluncur
+        panjangTampil = 0f;
 
         if (garis != null) garis.enabled = true;
         AturPartikelSilk(true);
@@ -163,12 +148,15 @@ public class LimauSkillVisuals : MonoBehaviour
     private void SaatSutraLepas()
     {
         sutraAktif = false;
-        SetBool(hSwinging, false);
-        SetBool(hPulling, false);
         targetIkut = null;
 
         if (garis != null) garis.enabled = false;
         AturPartikelSilk(false);
+    }
+
+    private void SaatInflateBounce()
+    {
+        SetTrigger(hInflateBounce);
     }
 
     private void Update()
@@ -255,8 +243,6 @@ public class LimauSkillVisuals : MonoBehaviour
         if (animator != null && paramAda.Contains(hash))
             animator.SetBool(hash, nilai);
     }
-
-    public void MainkanInflateBounce() => SetTrigger(hInflateBounce);
 
     private void SetTrigger(int hash)
     {

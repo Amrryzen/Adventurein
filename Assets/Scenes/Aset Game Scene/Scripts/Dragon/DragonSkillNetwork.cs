@@ -22,10 +22,14 @@ public class DragonSkillNetwork : MonoBehaviourPunCallbacks
     /// <summary>Pukulan + tenaga isi (0..1; 1 = Hantaman Penuh) - dipicu di owner DAN remote.</summary>
     public event Action<Vector3, float> PukulanBerkekuatan;
 
+    /// <summary>Status arah tarik - dipicu di owner DAN remote.</summary>
+    public event Action<bool> ModeTarikBerubah;
+
     /// <summary>Steel Skin berhasil mem-parry serangan di titik ini - dipicu di owner DAN remote.</summary>
     public event Action<Vector3> ParryDipicu;
 
     private readonly bool[] statusAktif = new bool[4];
+    private bool sedangMenarik;
 
     public bool IsAktif(DragonSkillType tipe)
     {
@@ -54,6 +58,14 @@ public class DragonSkillNetwork : MonoBehaviourPunCallbacks
         photonView.RPC(nameof(RPC_Pukulan), RpcTarget.Others, titik, tenaga);
     }
 
+    public void KirimModeTarik(bool aktif)
+    {
+        if (!photonView.IsMine || sedangMenarik == aktif) return;
+
+        TerapkanModeTarik(aktif);
+        photonView.RPC(nameof(RPC_ModeTarik), RpcTarget.Others, aktif);
+    }
+
     public void KirimParry(Vector3 titik)
     {
         if (!photonView.IsMine) return;
@@ -80,6 +92,13 @@ public class DragonSkillNetwork : MonoBehaviourPunCallbacks
     }
 
     [PunRPC]
+    private void RPC_ModeTarik(bool aktif, PhotonMessageInfo info)
+    {
+        if (!PengirimAdalahOwner(info)) return;
+        TerapkanModeTarik(aktif);
+    }
+
+    [PunRPC]
     private void RPC_Parry(Vector3 titik, PhotonMessageInfo info)
     {
         if (!PengirimAdalahOwner(info)) return;
@@ -103,6 +122,14 @@ public class DragonSkillNetwork : MonoBehaviourPunCallbacks
         SkillAktifBerubah?.Invoke(tipe, aktif);
     }
 
+    private void TerapkanModeTarik(bool aktif)
+    {
+        if (sedangMenarik == aktif) return;
+
+        sedangMenarik = aktif;
+        ModeTarikBerubah?.Invoke(aktif);
+    }
+
     /// <summary>Kirim status skill yang sedang aktif ke pemain yang baru masuk room.</summary>
     public override void OnPlayerEnteredRoom(Player pemainBaru)
     {
@@ -113,5 +140,8 @@ public class DragonSkillNetwork : MonoBehaviourPunCallbacks
             if (statusAktif[i])
                 photonView.RPC(nameof(RPC_SkillAktif), pemainBaru, i, true);
         }
+
+        if (sedangMenarik)
+            photonView.RPC(nameof(RPC_ModeTarik), pemainBaru, true);
     }
 }

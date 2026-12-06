@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class SpawnPemain : MonoBehaviour
 {
+    private const string PrefabDragonPath = "PlayerPrefabs/PlayerDragon";
+
     public Transform[] titikSpawn;
     public string namaPrefab = "Player";
 
@@ -17,12 +19,16 @@ public class SpawnPemain : MonoBehaviour
             // Default multiplayer: pemain pertama Dragon, pemain berikutnya Limau.
             // Peran tetap stabil menurut ActorNumber selama scene berpindah.
             prefabKarakter = PhotonNetwork.LocalPlayer.ActorNumber % 2 == 1
-                ? "Dragon"
+                ? "PlayerDragon"
                 : "Limau";
         }
 
+        string jalurPrefab = prefabKarakter == "Dragon" || prefabKarakter == "PlayerDragon"
+            ? PrefabDragonPath
+            : prefabKarakter;
+
         GameObject pemain = PhotonNetwork.Instantiate(
-            prefabKarakter,
+            jalurPrefab,
             spawn.position,
             spawn.rotation
         );

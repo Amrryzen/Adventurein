@@ -16,8 +16,38 @@ public class BiomeProgression : MonoBehaviourPunCallbacks
 
     [SerializeField, Range(1, LevelMaks)] private int levelAwal = 1;
 
+    [Header("Skill tersedia di map")]
+    [SerializeField] private bool limauInflateTersedia = true;
+    [SerializeField] private bool limauBioluminesensiTersedia = true;
+    [SerializeField] private bool limauGrapplingSilkTersedia = true;
+    [SerializeField] private bool dragonPushTersedia = true;
+    [SerializeField] private bool dragonDestroyTersedia = true;
+    [SerializeField] private bool dragonSteelSkinTersedia = true;
+
     public int LevelSaatIni { get; private set; }
     public event Action<int> LevelBerubah;
+
+    public bool SkillTersedia(LimauSkillType tipe)
+    {
+        return tipe switch
+        {
+            LimauSkillType.Inflate => limauInflateTersedia,
+            LimauSkillType.Bioluminesensi => limauBioluminesensiTersedia,
+            LimauSkillType.GrapplingSilk => limauGrapplingSilkTersedia,
+            _ => false
+        };
+    }
+
+    public bool SkillTersedia(DragonSkillType tipe)
+    {
+        return tipe switch
+        {
+            DragonSkillType.Push => dragonPushTersedia,
+            DragonSkillType.Destroy => dragonDestroyTersedia,
+            DragonSkillType.SteelSkin => dragonSteelSkinTersedia,
+            _ => false
+        };
+    }
 
     private void Awake()
     {

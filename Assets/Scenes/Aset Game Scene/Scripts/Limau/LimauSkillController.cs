@@ -17,7 +17,9 @@ public class LimauSkillController : MonoBehaviourPun
     private LimauPhysicsHandler fisik;
     private LimauSilkHandler sutra;
     private LimauSkillNetwork jaringan;
+    private BiomeProgression konfigurasiMap;
     private readonly List<LimauSkillBase> daftarSkill = new();
+    private readonly HashSet<LimauSkillBase> skillTidakTersedia = new();
     private bool sedangMati;
 
     private void Awake()
@@ -43,6 +45,15 @@ public class LimauSkillController : MonoBehaviourPun
             return;
         }
 
+        konfigurasiMap = BiomeProgression.Instance;
+        if (konfigurasiMap == null) return;
+
+        foreach (LimauSkillBase skill in daftarSkill)
+        {
+            if (konfigurasiMap.SkillTersedia(skill.Tipe)) continue;
+            skill.OnKeluar();
+            skillTidakTersedia.Add(skill);
+        }
     }
 
     private void OnDisable()
@@ -69,18 +80,27 @@ public class LimauSkillController : MonoBehaviourPun
         {
             sedangMati = false;
             foreach (LimauSkillBase skill in daftarSkill)
-                skill.OnMasuk();
+            {
+                if (!skillTidakTersedia.Contains(skill))
+                    skill.OnMasuk();
+            }
         }
 
         masukan.Sampel();
         foreach (LimauSkillBase skill in daftarSkill)
-            skill.OnUpdateSkill();
+        {
+            if (!skillTidakTersedia.Contains(skill))
+                skill.OnUpdateSkill();
+        }
     }
 
     private void FixedUpdate()
     {
         if (fisik.Mati) return;
         foreach (LimauSkillBase skill in daftarSkill)
-            skill.OnFixedUpdateSkill();
+        {
+            if (!skillTidakTersedia.Contains(skill))
+                skill.OnFixedUpdateSkill();
+        }
     }
 }

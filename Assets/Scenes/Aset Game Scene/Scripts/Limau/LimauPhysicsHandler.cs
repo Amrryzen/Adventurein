@@ -76,10 +76,17 @@ public class LimauPhysicsHandler : MonoBehaviour
 
     private void Update()
     {
-        if (Mathf.Approximately(faktor, faktorTarget)) return;
+        if (!Mathf.Approximately(faktor, faktorTarget))
+        {
+            faktor = Mathf.MoveTowards(faktor, faktorTarget, kecepatanMengembang * Time.deltaTime);
+            TerapkanBentuk();
+        }
+    }
 
-        faktor = Mathf.MoveTowards(faktor, faktorTarget, kecepatanMengembang * Time.deltaTime);
-        TerapkanBentuk();
+    private void LateUpdate()
+    {
+        if (model != null && kapsul.direction == 1)
+            kapsul.center = CenterUntukFaktor(faktor);
     }
 
     private void TerapkanBentuk()
@@ -93,14 +100,24 @@ public class LimauPhysicsHandler : MonoBehaviour
         }
 
         float tinggiBaru = tinggiAsal * faktor;
-        Vector3 center = centerAsal;
-        center.y += kapsul.direction == 1
-            ? (tinggiBaru - tinggiAsal) * 0.5f
-            : radiusAsal * (faktor - 1f);
-
         kapsul.radius = radiusAsal * faktor;
         kapsul.height = tinggiBaru;
-        kapsul.center = center;
+        kapsul.center = CenterUntukFaktor(faktor);
+    }
+
+    private Vector3 CenterUntukFaktor(float skala)
+    {
+        if (model != null && kapsul.direction == 1)
+        {
+            Vector3 offsetPivot = centerAsal - posisiModelAsal;
+            return posisiModelAsal + model.localRotation * (offsetPivot * skala);
+        }
+
+        Vector3 center = centerAsal;
+        center.y += kapsul.direction == 1
+            ? (tinggiAsal * skala - tinggiAsal) * 0.5f
+            : radiusAsal * (skala - 1f);
+        return center;
     }
 
     /// <summary>
@@ -112,10 +129,7 @@ public class LimauPhysicsHandler : MonoBehaviour
         float r = radiusAsal * faktorMaks;
         float tinggi = tinggiAsal * faktorMaks;
 
-        Vector3 center = centerAsal;
-        center.y += kapsul.direction == 1
-            ? (tinggi - tinggiAsal) * 0.5f
-            : radiusAsal * (faktorMaks - 1f);
+        Vector3 center = CenterUntukFaktor(faktorMaks);
 
         float setengah = Mathf.Max(0f, tinggi * 0.5f - r);
         Vector3 sumbu = kapsul.direction == 0

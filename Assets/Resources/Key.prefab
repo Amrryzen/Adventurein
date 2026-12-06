@@ -107,6 +107,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f19f361aebbf02948982046621469d65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeyPickup
+  jarakAmbil: 1
 --- !u!65 &1077077267840331572
 BoxCollider:
   m_ObjectHideFlags: 0

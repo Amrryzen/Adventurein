@@ -1,10 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// LAYER 2b - PHYSICS (JOINT & BIDIK SUTRA).
-/// Raycast bidik, SpringJoint ayunan, dan kontrol gaya ayun. Hanya dipanggil oleh owner.
-/// Catatan penting: joint Unity TIDAK bisa disinkronkan antar client. Joint hanya hidup di client
-/// Limau; pemain lain melihat posisi Limau lewat sinkronisasi transform + garis sutra lewat RPC.
+/// LAYER 2b - PHYSICS (BIDIK & TARIKAN SUTRA).
+/// Raycast bidik dan tarikan Limau menuju titik hanya dijalankan oleh owner.
 /// </summary>
 [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider), typeof(PlayerController))]
 public class LimauSilkHandler : MonoBehaviour
@@ -13,43 +11,46 @@ public class LimauSilkHandler : MonoBehaviour
     {
         public Vector3 titik;       // titik tambat di dunia
         public TargetSutra teman;   // null = titik gantung statis, non-null = teman yang ditarik
-        public TargetSutra jangkar; // non-null = teman Steel Skin yang dipakai sebagai titik ayun
+        public TargetSutra jangkar; // non-null = Dragon Steel Skin yang jadi titik tarikan statis
     }
 
     [Header("Bidik")]
     [SerializeField] private string tagTitikGantung = "GrapplePoint";
+    [Tooltip("Radius/jarak maksimum penggunaan Silk dari Limau ke target.")]
+    [Min(0.1f)]
     [SerializeField] private float jangkauanMaks = 5.5f;
     [SerializeField] private float radiusBidik = 0.25f;
     [SerializeField] private LayerMask lapisBidik = ~0;
+    [SerializeField] private Transform asalSutra;
     [Tooltip("Posisi lokal asal sutra (kira-kira tangan/dada).")]
     [SerializeField] private Vector3 offsetTangan = new Vector3(0f, 0.5f, 0f);
 
-    [Header("SpringJoint")]
-    [SerializeField] private float spring = 6f;
-    [SerializeField] private float damper = 7f;
-    [SerializeField] private float massScale = 4.5f;
-    [Tooltip("maxDistance = jarak tembak x faktor ini (lebih kecil = sutra menegang).")]
-    [Range(0.5f, 1f)] [SerializeField] private float faktorPanjang = 0.85f;
-    [SerializeField] private float jarakMinimum = 1.5f;
-
-    [Header("Ayunan")]
-    [Tooltip("Gaya horizontal dari tombol kiri/kanan saat berayun.")]
-    [SerializeField] private float gayaAyun = 18f;
-    [Tooltip("Kecepatan menggulung/mengulur sutra (tombol atas/bawah).")]
-    [SerializeField] private float kecepatanGulung = 3f;
-
     private Rigidbody rb;
     private PlayerController pemain;
-    private SpringJoint joint;
+    private bool sedangDitarikKeTitik;
+    private Vector3 tujuanTarikan;
     private readonly RaycastHit[] hits = new RaycastHit[16];
 
-    public Vector3 AsalSutra => transform.TransformPoint(offsetTangan);
-    public bool Mengayun => joint != null;
+    public Vector3 AsalSutra => asalSutra != null
+        ? asalSutra.position
+        : transform.TransformPoint(offsetTangan);
+    public bool SedangDitarikKeTitik => sedangDitarikKeTitik;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
         pemain = GetComponent<PlayerController>();
+        if (asalSutra == null)
+        {
+            foreach (Transform child in GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == "Silk_Origin")
+                {
+                    asalSutra = child;
+                    break;
+                }
+            }
+        }
     }
 
     /// <summary>Cari titik gantung atau teman di arah bidik. Geometri lain di depannya memblokir sutra.</summary>
@@ -120,49 +121,39 @@ public class LimauSilkHandler : MonoBehaviour
         return c.attachedRigidbody != null && c.attachedRigidbody.CompareTag(tagTitikGantung);
     }
 
-    /// <summary>Pasang SpringJoint ke titik dunia dan ambil alih kontrol fisika dari PlayerController.</summary>
-    public void PasangAyunan(Vector3 titik)
+    public void MulaiTarikanKeTitik(Vector3 titik)
     {
-        LepasAyunan();
         SetKontrolFisika(true);
 
-        joint = gameObject.AddComponent<SpringJoint>();
-        joint.autoConfigureConnectedAnchor = false;
-        joint.connectedAnchor = titik; // tanpa connectedBody = koordinat dunia
-        joint.anchor = offsetTangan;
-
-        float jarak = Vector3.Distance(AsalSutra, titik);
-        joint.maxDistance = Mathf.Clamp(jarak * faktorPanjang, jarakMinimum, jangkauanMaks);
-        joint.minDistance = 0f;
-        joint.spring = spring;
-        joint.damper = damper;
-        joint.massScale = massScale;
-
+        titik.z = rb.position.z;
+        tujuanTarikan = titik;
+        sedangDitarikKeTitik = true;
         rb.WakeUp();
     }
 
-    public void LepasAyunan()
+    public bool UpdateTarikanKeTitik(float kecepatan, float jarakBerhenti)
     {
-        if (joint == null) return;
-        Destroy(joint);
-        joint = null;
+        if (!sedangDitarikKeTitik) return false;
+
+        Vector3 arah = tujuanTarikan - rb.position;
+        arah.z = 0f;
+
+        if (arah.magnitude <= jarakBerhenti)
+        {
+            rb.linearVelocity = Vector3.zero;
+            return true;
+        }
+
+        rb.linearVelocity = arah.normalized * kecepatan;
+        return false;
     }
 
-    /// <summary>Panggil dari FixedUpdate saat berayun: gaya kiri/kanan + gulung/ulur sutra.</summary>
-    public void UpdateAyunan(float horizontal, float vertikal)
+    public void HentikanTarikanKeTitik()
     {
-        if (joint == null) return;
+        if (!sedangDitarikKeTitik) return;
 
-        if (horizontal != 0f)
-            rb.AddForce(Vector3.right * (horizontal * gayaAyun), ForceMode.Force);
-
-        if (vertikal != 0f)
-        {
-            joint.maxDistance = Mathf.Clamp(
-                joint.maxDistance - vertikal * kecepatanGulung * Time.fixedDeltaTime,
-                jarakMinimum,
-                jangkauanMaks);
-        }
+        sedangDitarikKeTitik = false;
+        SetKontrolFisika(false);
     }
 
     /// <summary>true = PlayerController berhenti menimpa velocity (butuh patch KontrolFisikaDilepas).</summary>

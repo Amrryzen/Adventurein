@@ -13,7 +13,12 @@ public class DragonSkillVisuals : MonoBehaviour
     [Header("Animator (opsional)")]
     [SerializeField] private Animator animator;
     [SerializeField] private string paramPush = "IsPushing";     // bool
+    [SerializeField] private string paramPull = "IsPulling";     // bool
     [SerializeField] private string paramSteel = "IsSteelSkin";  // bool
+    [SerializeField] private string paramCharge = "IsSmashCharging"; // bool
+    [SerializeField] private string paramSmashPower = "SmashPower";  // float
+    [SerializeField] private string triggerChargeStart = "SmashChargeStart";
+    [SerializeField] private string triggerSteelIn = "SteelIn";
     [SerializeField] private string triggerPukul = "Smash";      // trigger
 
     [Header("Efek (opsional)")]
@@ -22,7 +27,8 @@ public class DragonSkillVisuals : MonoBehaviour
     [SerializeField] private bool buatVfxRinganOtomatis = true;
 
     private readonly HashSet<int> paramAda = new();
-    private int hashPush, hashSteel, hashPukul;
+    private int hashPush, hashPull, hashSteel, hashCharge, hashSmashPower;
+    private int hashChargeStart, hashSteelIn, hashPukul;
     private ParticleSystem vfxPukulDefault;
 
     private void Awake()
@@ -30,7 +36,12 @@ public class DragonSkillVisuals : MonoBehaviour
         if (jaringan == null) jaringan = GetComponent<DragonSkillNetwork>();
 
         hashPush = Animator.StringToHash(paramPush);
+        hashPull = Animator.StringToHash(paramPull);
         hashSteel = Animator.StringToHash(paramSteel);
+        hashCharge = Animator.StringToHash(paramCharge);
+        hashSmashPower = Animator.StringToHash(paramSmashPower);
+        hashChargeStart = Animator.StringToHash(triggerChargeStart);
+        hashSteelIn = Animator.StringToHash(triggerSteelIn);
         hashPukul = Animator.StringToHash(triggerPukul);
 
         // Cache parameter yang benar-benar ada agar tidak spam warning.
@@ -49,6 +60,8 @@ public class DragonSkillVisuals : MonoBehaviour
         if (jaringan == null) return;
         jaringan.SkillAktifBerubah += SaatSkillAktifBerubah;
         jaringan.PukulanDipicu += SaatPukulan;
+        jaringan.PukulanBerkekuatan += SaatPukulanBerkekuatan;
+        jaringan.ModeTarikBerubah += SaatModeTarikBerubah;
     }
 
     private void OnDisable()
@@ -56,6 +69,8 @@ public class DragonSkillVisuals : MonoBehaviour
         if (jaringan == null) return;
         jaringan.SkillAktifBerubah -= SaatSkillAktifBerubah;
         jaringan.PukulanDipicu -= SaatPukulan;
+        jaringan.PukulanBerkekuatan -= SaatPukulanBerkekuatan;
+        jaringan.ModeTarikBerubah -= SaatModeTarikBerubah;
     }
 
     private void SaatSkillAktifBerubah(DragonSkillType tipe, bool aktif)
@@ -66,8 +81,14 @@ public class DragonSkillVisuals : MonoBehaviour
                 SetBool(hashPush, aktif);
                 break;
 
+            case DragonSkillType.Destroy:
+                SetBool(hashCharge, aktif);
+                if (aktif) SetTrigger(hashChargeStart);
+                break;
+
             case DragonSkillType.SteelSkin:
                 SetBool(hashSteel, aktif);
+                if (aktif) SetTrigger(hashSteelIn);
                 if (auraSteel != null) auraSteel.SetActive(aktif);
                 break;
         }
@@ -75,15 +96,34 @@ public class DragonSkillVisuals : MonoBehaviour
 
     private void SaatPukulan(Vector3 titik)
     {
-        if (animator != null && paramAda.Contains(hashPukul))
-            animator.SetTrigger(hashPukul);
-
         ParticleSystem vfx = vfxPukul != null ? vfxPukul : vfxPukulDefault;
         if (vfx != null)
         {
             vfx.transform.position = titik;
             vfx.Play();
         }
+    }
+
+    private void SaatPukulanBerkekuatan(Vector3 titik, float tenaga)
+    {
+        if (animator == null) return;
+
+        if (paramAda.Contains(hashSmashPower))
+            animator.SetFloat(hashSmashPower, tenaga);
+
+        if (paramAda.Contains(hashPukul))
+            animator.SetTrigger(hashPukul);
+    }
+
+    private void SaatModeTarikBerubah(bool aktif)
+    {
+        SetBool(hashPull, aktif);
+    }
+
+    private void SetTrigger(int hash)
+    {
+        if (animator != null && paramAda.Contains(hash))
+            animator.SetTrigger(hash);
     }
 
     private ParticleSystem BuatVfxPukulRingan()

@@ -13,7 +13,7 @@ using UnityEngine.SceneManagement;
 public static class CaterpillarSetup
 {
     private const string JalurPemain = "Assets/Resources/Player.prefab";
-    private const string JalurDragon = "Assets/Resources/Dragon.prefab";
+    private const string JalurDragon = "Assets/Resources/PlayerPrefabs/PlayerDragon.prefab";
     private const string JalurLimau = "Assets/Resources/Limau.prefab";
     private const string JalurSceneTes = "Assets/Scenes/DragonTest.unity";
     private const string JalurSceneStage = "Assets/Scenes/DragonTest_Stage.unity";
@@ -143,6 +143,12 @@ public static class CaterpillarSetup
         if (pemainAsal == null)
         {
             Debug.LogError($"Prefab dasar tidak ditemukan: {JalurPemain}");
+            return;
+        }
+
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(JalurDragon) == null)
+        {
+            Debug.LogError($"Prefab Dragon belum ada: {JalurDragon}");
             return;
         }
 
@@ -804,7 +810,7 @@ public static class CaterpillarSetup
                 ringkasan.Add($"Varian dibuat: {jalur}");
             }
 
-            if (jalur != JalurLimau)
+            if (jalur != JalurLimau && jalur != JalurDragon)
                 TerapkanMaterial(objek, material);
             if (tambahSkill)
             {
@@ -1149,7 +1155,7 @@ public static class CaterpillarSetup
         Transform titikKedua = BuatTitikSpawn("Titik Spawn 2", new Vector3(-14f, 0.1f, 0f));
         SpawnPemain spawnPemain = spawner.AddComponent<SpawnPemain>();
         spawnPemain.titikSpawn = new[] { titikPertama, titikKedua };
-        spawnPemain.namaPrefab = "Dragon";
+        spawnPemain.namaPrefab = "PlayerDragon";
         spawner.SetActive(false);
         return spawner;
     }

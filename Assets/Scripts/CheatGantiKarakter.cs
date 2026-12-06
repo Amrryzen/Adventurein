@@ -26,7 +26,7 @@ public class CheatGantiKarakter : MonoBehaviour
     {
         if (!PhotonNetwork.InRoom) return;
 
-        if (Input.GetKeyDown(tombolDragon)) Ganti("Dragon");
+        if (Input.GetKeyDown(tombolDragon)) Ganti("PlayerDragon");
         else if (Input.GetKeyDown(tombolLimau)) Ganti("Limau");
     }
 
@@ -41,7 +41,8 @@ public class CheatGantiKarakter : MonoBehaviour
         PhotonNetwork.Destroy(lama.gameObject);
         KarakterPemain.Set(nama);
 
-        GameObject baru = PhotonNetwork.Instantiate(nama, posisi, rotasi);
+        string jalurPrefab = nama == "PlayerDragon" ? "PlayerPrefabs/PlayerDragon" : nama;
+        GameObject baru = PhotonNetwork.Instantiate(jalurPrefab, posisi, rotasi);
         PlayerController pemain = baru.GetComponent<PlayerController>();
         if (pemain == null)
         {
@@ -69,7 +70,7 @@ public class CheatGantiKarakter : MonoBehaviour
     private void OnGUI()
     {
         if (!PhotonNetwork.InRoom) return;
-        GUI.Label(new Rect(10f, Screen.height - 28f, 320f, 22f), "[F5] Dragon   [F6] Limau");
+        GUI.Label(new Rect(10f, Screen.height - 28f, 320f, 22f), "[F5] PlayerDragon   [F6] Limau");
     }
 }
 #endif
