@@ -31,6 +31,8 @@ public class DragonSkillNetwork : MonoBehaviourPunCallbacks
     private readonly bool[] statusAktif = new bool[4];
     private bool sedangMenarik;
 
+    public bool ModeTarikAktif => sedangMenarik;
+
     public bool IsAktif(DragonSkillType tipe)
     {
         int i = (int)tipe;

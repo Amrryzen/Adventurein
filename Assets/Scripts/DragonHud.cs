@@ -43,7 +43,9 @@ public class DragonHud : MonoBehaviour
 
         // PUSH
         bool push = jaringan != null && jaringan.IsAktif(DragonSkillType.Push);
-        Slot(new Rect(x, y, ukuran, ukuran), "E", "PUSH", new Color(0.2f, 0.8f, 1f), push ? 1f : 0f, push, false);
+        string namaPush = jaringan != null && jaringan.ModeTarikAktif ? "TARIK" : "PUSH";
+        Slot(new Rect(x, y, ukuran, ukuran), "E", namaPush, new Color(0.2f, 0.8f, 1f),
+            push ? 1f : 0f, push, false);
 
         // SMASH
         float isiSmash = 0f;

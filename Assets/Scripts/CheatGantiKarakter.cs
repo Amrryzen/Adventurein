@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// CHEAT TES: ganti karakter lokal secara instan saat Play (F5 = Dragon, F6 = Limau).
 /// Membuat dirinya sendiri otomatis (tanpa perlu dipasang). Hanya ada di Editor/Development build.
-/// Karakter diganti di tempat yang sama: objek lama di-PhotonNetwork.Destroy, yang baru di-Instantiate.
+/// Pijakan dipertahankan saat karakter diganti karena pivot dan collider prefab berbeda.
 /// </summary>
 public class CheatGantiKarakter : MonoBehaviour
 {
@@ -35,8 +35,16 @@ public class CheatGantiKarakter : MonoBehaviour
         PlayerController lama = UtilJaringan.AmbilPemainLokal(true);
         if (lama == null || lama.gameObject.name.StartsWith(nama)) return;
 
+        CapsuleCollider colliderLama = lama.GetComponent<CapsuleCollider>();
+        if (colliderLama == null)
+        {
+            Debug.LogError("[Cheat] Player lama tidak memiliki CapsuleCollider.", lama);
+            return;
+        }
+
         Vector3 posisi = lama.transform.position;
         Quaternion rotasi = lama.transform.rotation;
+        float kakiLamaY = colliderLama.bounds.min.y;
 
         PhotonNetwork.Destroy(lama.gameObject);
         KarakterPemain.Set(nama);
@@ -50,10 +58,25 @@ public class CheatGantiKarakter : MonoBehaviour
             return;
         }
 
+        CapsuleCollider colliderBaru = baru.GetComponent<CapsuleCollider>();
+        Rigidbody badanBaru = baru.GetComponent<Rigidbody>();
+        if (colliderBaru == null || badanBaru == null)
+        {
+            Debug.LogError($"[Cheat] Prefab '{nama}' tidak memiliki collider atau Rigidbody.", baru);
+            PhotonNetwork.Destroy(baru);
+            return;
+        }
+
+        float koreksiY = kakiLamaY - colliderBaru.bounds.min.y;
+        Vector3 posisiBaru = baru.transform.position + Vector3.up * koreksiY;
+        badanBaru.position = posisiBaru;
+
         // Titik respawn = titik spawn asli (sama seperti SpawnPemain), bukan tempat cheat dipakai.
         Transform titik = CariTitikRespawn();
-        if (titik != null) pemain.AturTitikRespawn(titik.position, titik.rotation);
-        else pemain.AturTitikRespawn(posisi, rotasi);
+        if (titik != null)
+            pemain.AturTitikRespawn(titik.position + Vector3.up * koreksiY, titik.rotation);
+        else
+            pemain.AturTitikRespawn(posisiBaru, rotasi);
 
         Debug.Log($"[Cheat] Karakter diganti ke {nama}");
     }

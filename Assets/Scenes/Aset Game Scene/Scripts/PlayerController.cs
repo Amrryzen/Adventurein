@@ -6,12 +6,15 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider))]
 public class PlayerController : MonoBehaviourPun, IPunObservable
 {
+    private const string NamaCheckpoint = "pohon cp.002";
+
     public static bool InputDikunci;
     public static bool PermainanSelesai;
 
     [Header("Gerak")]
     [SerializeField] private float kecepatan = 6f;
     [SerializeField] private float kecepatanLompat = 9f;
+    [SerializeField, Min(0.01f)] private float durasiTolakanLompat = 0.12f;
     [SerializeField] private LayerMask lapisTanah;
 
     [Header("Respawn")]
@@ -33,6 +36,8 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
     private bool adaTriggerJumpStart;
     private float input;
     private bool jumpDitekan;
+    private bool sedangTolakanLompat;
+    private float waktuTolakanLompat;
     private bool mati;
     private Vector3 titikRespawn;
     private Quaternion rotasiRespawn;
@@ -46,6 +51,21 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
     public bool TahanLompat => photonView.IsMine && Input.GetButton("Jump");
     public bool KontrolFisikaDilepas { get; set; }
     public float DorongLuarX { get; set; }
+    public float ArahHadap => arahHadap;
+    public bool KunciArahHadap { get; set; }
+    public float PengaliKecepatanGerak
+    {
+        get => pengaliKecepatanGerak;
+        set => pengaliKecepatanGerak = Mathf.Max(0f, value);
+    }
+
+    private float pengaliKecepatanGerak = 1f;
+
+    public void AturArahHadap(float arah)
+    {
+        if (photonView.IsMine && Mathf.Abs(arah) > 0.001f)
+            arahHadap = Mathf.Sign(arah);
+    }
 
     private void Awake()
     {
@@ -104,11 +124,17 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
             if (boleh && Input.GetButtonDown("Jump")) jumpDitekan = true;
 
             animSpeed = Mathf.Abs(input);
-            if (input != 0f) arahHadap = input;
+            if (input != 0f && !KunciArahHadap) arahHadap = input;
 
             if (GameAudio.Instance != null)
                 GameAudio.Instance.SetWalking(input != 0f && grounded && !mati && !PermainanSelesai);
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (photonView.IsMine && input != 0f && !KunciArahHadap)
+            arahHadap = input;
 
         TerapkanVisual();
     }
@@ -119,6 +145,7 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
 
         if (mati)
         {
+            sedangTolakanLompat = false;
             rb.linearVelocity = Vector3.zero;
             return;
         }
@@ -128,18 +155,45 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
         grounded = CekTanah() && rb.linearVelocity.y <= 0.1f;
 
         Vector3 v = rb.linearVelocity;
-        v.x = Mathf.Abs(DorongLuarX) > 0.001f ? DorongLuarX : input * kecepatan;
+        v.x = Mathf.Abs(DorongLuarX) > 0.001f
+            ? DorongLuarX
+            : input * kecepatan * PengaliKecepatanGerak;
 
         if (jumpDitekan && grounded && v.y <= 0.1f)
         {
-            v.y = kecepatanLompat;
+            v.y = 0f;
+            waktuTolakanLompat = 0f;
+            sedangTolakanLompat = true;
             MulaiAnimasiLompat();
             if (GameAudio.Instance != null)
                 GameAudio.Instance.PlayJump();
         }
+
+        if (sedangTolakanLompat)
+            v.y = TerapkanTolakanLompat(v.y);
+
         jumpDitekan = false;
 
         rb.linearVelocity = v;
+    }
+
+    private float TerapkanTolakanLompat(float kecepatanVertikal)
+    {
+        float durasi = Mathf.Max(0.01f, durasiTolakanLompat);
+        float progressAwal = Mathf.Clamp01(waktuTolakanLompat / durasi);
+        float progressAkhir = Mathf.Min(1f, progressAwal + Time.fixedDeltaTime / durasi);
+        float easeAwal = Mathf.SmoothStep(0f, 1f, progressAwal);
+        float easeAkhir = Mathf.SmoothStep(0f, 1f, progressAkhir);
+
+        // Kompensasi gravitasi menjaga kecepatan lepas tetap konsisten selama dorongan bertahap.
+        float perubahanKecepatan = kecepatanLompat + Mathf.Max(0f, -Physics.gravity.y) * durasi;
+        kecepatanVertikal += perubahanKecepatan * (easeAkhir - easeAwal);
+
+        waktuTolakanLompat = progressAkhir * durasi;
+        if (progressAkhir >= 1f)
+            sedangTolakanLompat = false;
+
+        return kecepatanVertikal;
     }
 
     public void Mati()
@@ -188,9 +242,52 @@ public class PlayerController : MonoBehaviourPun, IPunObservable
         titikRespawnDiatur = true;
     }
 
+    private void OnTriggerEnter(Collider other)
+    {
+        SimpanCheckpointJikaPerlu(other.transform);
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        SimpanCheckpointJikaPerlu(collision.collider.transform);
+    }
+
+    private void SimpanCheckpointJikaPerlu(Transform objek)
+    {
+        if (!photonView.IsMine) return;
+
+        for (Transform saatIni = objek; saatIni != null; saatIni = saatIni.parent)
+        {
+            if (saatIni.name != NamaCheckpoint) continue;
+
+            photonView.RPC(
+                nameof(RPC_SimpanCheckpointUntukSemuaPemain),
+                RpcTarget.All,
+                transform.position,
+                transform.rotation);
+            return;
+        }
+    }
+
+    [PunRPC]
+    private void RPC_SimpanCheckpointUntukSemuaPemain(
+        Vector3 posisi,
+        Quaternion rotasi,
+        PhotonMessageInfo info)
+    {
+        if (info.Sender == null ||
+            info.Sender.ActorNumber != photonView.OwnerActorNr)
+            return;
+
+        foreach (PlayerController pemain in FindObjectsByType<PlayerController>(
+                     FindObjectsSortMode.None))
+            pemain.AturTitikRespawn(posisi, rotasi);
+    }
+
     public void Pantul(float kekuatan)
     {
         if (!photonView.IsMine || mati) return;
+        sedangTolakanLompat = false;
         Vector3 v = rb.linearVelocity;
         v.y = kekuatan;
         rb.linearVelocity = v;

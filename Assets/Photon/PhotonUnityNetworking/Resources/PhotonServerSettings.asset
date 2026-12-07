@@ -70,6 +70,8 @@ MonoBehaviour:
   - RPC_InflateBounce
   - RPC_MulaiAnimasiLompat
   - RPC_ModeTarik
+  - RPC_SimpanCheckpointUntukSemuaPemain
+  - RPC_MintaPindahScene
   DisableAutoOpenWizard: 1
   ShowSettings: 1
   DevRegionSetOnce: 0

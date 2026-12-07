@@ -181,7 +181,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.455, y: 0.455, z: 0.455}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4743022883890918404}
@@ -200,12 +200,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8375ee3e180a8e469a2f617ca07fe70, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  kecepatan: 5
-  kecepatanLompat: 5
+  kecepatan: 2.5
+  kecepatanLompat: 3
+  durasiTolakanLompat: 0.12
   lapisTanah:
     serializedVersion: 2
-    m_Bits: 8
-  jedaRespawn: 0
+    m_Bits: 72
+  jedaRespawn: 3
   model: {fileID: 4743022883890918404}
   animator: {fileID: 8601248770644184534}
   teksNama: {fileID: 7593597577728587854}
@@ -373,9 +374,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DragonPushSkill
   tagPushable: Pushable
   jangkauan: 1.2
+  jangkauanPertahankanTarik: 4
   gayaDorong: 1000
   kecepatanMaks: 5
-  gayaTarik: 500
+  gayaTarik: 1000
+  pengaliKecepatanSaatManipulasi: 0.5
 --- !u!114 &2128734217461810582
 MonoBehaviour:
   m_ObjectHideFlags: 0

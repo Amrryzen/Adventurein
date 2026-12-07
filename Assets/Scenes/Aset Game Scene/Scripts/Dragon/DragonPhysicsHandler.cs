@@ -95,6 +95,20 @@ public class DragonPhysicsHandler : MonoBehaviour
         target.AddForce(new Vector3(arahX * gaya, 0f, 0f), ForceMode.Force);
     }
 
+    public void TarikTarget(Rigidbody target, float arahX, float gaya, float kecepatanMaks)
+    {
+        if (Mathf.Abs(arahX) < 0.001f) return;
+
+        Vector3 velocity = target.linearVelocity;
+        float percepatan = gaya / Mathf.Max(target.mass, 0.01f);
+        float kecepatanTujuan = Mathf.Sign(arahX) * kecepatanMaks;
+        velocity.x = Mathf.MoveTowards(
+            velocity.x,
+            kecepatanTujuan,
+            percepatan * Time.fixedDeltaTime);
+        target.linearVelocity = velocity;
+    }
+
     /// <summary>
     /// Steel Skin: bekukan semua sumbu + naikkan massa drastis.
     /// Sengaja TIDAK memakai isKinematic karena PlayerController menulis linearVelocity

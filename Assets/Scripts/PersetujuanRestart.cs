@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Restart stage butuh persetujuan semua pemain. Persetujuan pemain mengacu pada ID permintaan room yang sama.
+/// Siapa pun yang membatalkan = seluruh permintaan batal.
 /// Setelah semua setuju, scene dimuat ulang sehingga seluruh progres stage kembali ke awal.
 /// </summary>
 public class PersetujuanRestart : MonoBehaviourPunCallbacks
@@ -15,11 +16,14 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
     public const string KunciPermintaanRoom = "restartRequestId";
     public const string KunciPemintaRoom = "restartRequester";
 
+    /// <summary>Dipanggil setiap state permintaan berubah (lokal maupun dari network).</summary>
+    public static event Action OnBerubah;
+
     private static PersetujuanRestart instance;
     private bool memuat;
+    private bool pulihkanSyncSceneSetelahMuat;
     private bool aksiMenungguPropertiRoom;
     private string permintaanMenungguKonfirmasi;
-    private GUIStyle gaya;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Buat()
@@ -43,6 +47,22 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
         DontDestroyOnLoad(gameObject);
     }
 
+    // ------------------------------------------------------------------
+    // API publik
+    // ------------------------------------------------------------------
+
+    /// <summary>Ada permintaan restart yang sedang berjalan.</summary>
+    public static bool Aktif =>
+        PhotonNetwork.InRoom && !string.IsNullOrEmpty(AmbilIdPermintaan());
+
+    /// <summary>Scene sedang dimuat ulang karena semua sudah setuju.</summary>
+    public static bool SedangMemuat => instance != null && instance.memuat;
+
+    /// <summary>Pemain lokal adalah pengaju permintaan.</summary>
+    public static bool SayaPeminta =>
+        Aktif && AmbilPeminta() == PhotonNetwork.LocalPlayer.ActorNumber;
+
+    /// <summary>Pemain lokal sudah setuju pada permintaan yang sedang aktif.</summary>
     public static bool SayaSetuju
     {
         get
@@ -69,8 +89,8 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
         }
     }
 
-    /// <summary>Memulai permintaan atau menyetujui permintaan restart yang sedang aktif.</summary>
-    public static void MintaAtauSetujui()
+    /// <summary>Mengajukan restart. Diabaikan kalau sudah ada permintaan aktif.</summary>
+    public static void Minta()
     {
         if (!PhotonNetwork.InRoom)
         {
@@ -84,8 +104,27 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
             return;
         }
 
+        if (Aktif) return;
         instance.MintaAtauSetujuiLokal();
     }
+
+    /// <summary>Menyetujui permintaan yang sedang aktif.</summary>
+    public static void Setujui()
+    {
+        if (instance == null || !Aktif || SayaSetuju || instance.memuat) return;
+        instance.AturPersetujuan(AmbilIdPermintaan());
+    }
+
+    /// <summary>Siapa pun yang batal = seluruh permintaan batal untuk semua pemain.</summary>
+    public static void Batal()
+    {
+        if (instance == null || !Aktif || instance.memuat) return;
+        instance.AturPermintaanRoom(string.Empty, 0, AmbilIdPermintaan());
+    }
+
+    // ------------------------------------------------------------------
+    // Helper properti
+    // ------------------------------------------------------------------
 
     private static string AmbilIdPermintaan()
     {
@@ -114,15 +153,14 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
             idSetuju == idPermintaan;
     }
 
+    // ------------------------------------------------------------------
+    // Callback Photon
+    // ------------------------------------------------------------------
+
     public override void OnEnable()
     {
         base.OnEnable();
         SceneManager.sceneLoaded += SaatSceneDimuat;
-        PastikanPropertiRoom();
-    }
-
-    public override void OnJoinedRoom()
-    {
         PastikanPropertiRoom();
     }
 
@@ -132,52 +170,26 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
         SceneManager.sceneLoaded -= SaatSceneDimuat;
     }
 
+    public override void OnJoinedRoom()
+    {
+        PastikanPropertiRoom();
+        OnBerubah?.Invoke();
+    }
+
     public override void OnLeftRoom()
     {
         aksiMenungguPropertiRoom = false;
         permintaanMenungguKonfirmasi = null;
         memuat = false;
-    }
-
-    private void SaatSceneDimuat(Scene scene, LoadSceneMode mode)
-    {
-        string idPermintaan = PhotonNetwork.InRoom ? AmbilIdPermintaan() : null;
-        memuat = !string.IsNullOrEmpty(idPermintaan);
-        CancelInvoke();
-        aksiMenungguPropertiRoom = false;
-        permintaanMenungguKonfirmasi = null;
-
-        if (!PhotonNetwork.InRoom)
-        {
-            memuat = false;
-            return;
-        }
-
-        AturPersetujuan(string.Empty);
-
-        if (PhotonNetwork.IsMasterClient && !string.IsNullOrEmpty(idPermintaan))
-            AturPermintaanRoom(string.Empty, 0, idPermintaan);
-    }
-
-    private void PastikanPropertiRoom()
-    {
-        if (!PhotonNetwork.InRoom || PhotonNetwork.CurrentRoom == null)
-            return;
-
-        Hashtable propertiAwal = new Hashtable();
-        if (!PhotonNetwork.CurrentRoom.CustomProperties.ContainsKey(KunciPermintaanRoom))
-            propertiAwal[KunciPermintaanRoom] = string.Empty;
-        if (!PhotonNetwork.CurrentRoom.CustomProperties.ContainsKey(KunciPemintaRoom))
-            propertiAwal[KunciPemintaRoom] = 0;
-
-        if (propertiAwal.Count > 0 &&
-            !PhotonNetwork.CurrentRoom.SetCustomProperties(propertiAwal))
-            Debug.LogError("Gagal menginisialisasi properti persetujuan restart pada room.");
+        OnBerubah?.Invoke();
     }
 
     public override void OnPlayerPropertiesUpdate(Player target, Hashtable berubah)
     {
-        if (berubah.ContainsKey(Kunci)) Periksa();
+        if (!berubah.ContainsKey(Kunci)) return;
+
+        Periksa();
+        OnBerubah?.Invoke();
     }
 
     public override void OnRoomPropertiesUpdate(Hashtable berubah)
@@ -199,15 +211,18 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
         }
         else if (string.IsNullOrEmpty(idPermintaan))
         {
+            // Permintaan dibatalkan / selesai: hapus persetujuan lokal.
             memuat = false;
             AturPersetujuan(string.Empty);
         }
 
         Periksa();
+        OnBerubah?.Invoke();
     }
 
     public override void OnPlayerLeftRoom(Player pemainKeluar)
     {
+        // Peminta keluar -> permintaan dibatalkan oleh master.
         if (PhotonNetwork.IsMasterClient && AmbilPeminta() == pemainKeluar.ActorNumber)
         {
             string idPermintaan = AmbilIdPermintaan();
@@ -216,11 +231,62 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
         }
 
         Periksa();
+        OnBerubah?.Invoke();
     }
 
     public override void OnMasterClientSwitched(Player masterClientBaru)
     {
         Periksa();
+        OnBerubah?.Invoke();
+    }
+
+    // ------------------------------------------------------------------
+    // Logika internal
+    // ------------------------------------------------------------------
+
+    private void SaatSceneDimuat(Scene scene, LoadSceneMode mode)
+    {
+        if (pulihkanSyncSceneSetelahMuat)
+        {
+            PhotonNetwork.AutomaticallySyncScene = true;
+            pulihkanSyncSceneSetelahMuat = false;
+        }
+
+        string idPermintaan = PhotonNetwork.InRoom ? AmbilIdPermintaan() : null;
+        memuat = !string.IsNullOrEmpty(idPermintaan);
+        CancelInvoke();
+        aksiMenungguPropertiRoom = false;
+        permintaanMenungguKonfirmasi = null;
+
+        if (!PhotonNetwork.InRoom)
+        {
+            memuat = false;
+            OnBerubah?.Invoke();
+            return;
+        }
+
+        AturPersetujuan(string.Empty);
+
+        if (PhotonNetwork.IsMasterClient && !string.IsNullOrEmpty(idPermintaan))
+            AturPermintaanRoom(string.Empty, 0, idPermintaan);
+
+        OnBerubah?.Invoke();
+    }
+
+    private void PastikanPropertiRoom()
+    {
+        if (!PhotonNetwork.InRoom || PhotonNetwork.CurrentRoom == null)
+            return;
+
+        Hashtable propertiAwal = new Hashtable();
+        if (!PhotonNetwork.CurrentRoom.CustomProperties.ContainsKey(KunciPermintaanRoom))
+            propertiAwal[KunciPermintaanRoom] = string.Empty;
+        if (!PhotonNetwork.CurrentRoom.CustomProperties.ContainsKey(KunciPemintaRoom))
+            propertiAwal[KunciPemintaRoom] = 0;
+
+        if (propertiAwal.Count > 0 &&
+            !PhotonNetwork.CurrentRoom.SetCustomProperties(propertiAwal))
+            Debug.LogError("Gagal menginisialisasi properti persetujuan restart pada room.");
     }
 
     private void MintaAtauSetujuiLokal()
@@ -249,10 +315,8 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
             return;
         }
 
-        if (AmbilPeminta() == PhotonNetwork.LocalPlayer.ActorNumber)
-            AturPermintaanRoom(string.Empty, 0, idPermintaan);
-        else
-            AturPersetujuan(string.Empty);
+        // Sudah setuju lalu menekan lagi -> batalkan permintaan untuk semua.
+        AturPermintaanRoom(string.Empty, 0, idPermintaan);
     }
 
     private void MulaiPermintaan()
@@ -316,35 +380,22 @@ public class PersetujuanRestart : MonoBehaviourPunCallbacks
 
         memuat = true;
         Invoke(nameof(ResetMemuat), 5f);
+        OnBerubah?.Invoke(); // popup menutup saat scene mulai dimuat
 
         PlayerController.InputDikunci = false;
         PlayerController.PermainanSelesai = false;
         PhotonNetwork.RemoveBufferedRPCs();
 
-        // Dengan AutomaticallySyncScene, hanya master yang memuat; client lain mengikuti otomatis.
-        if (PhotonNetwork.OfflineMode || !PhotonNetwork.AutomaticallySyncScene || PhotonNetwork.IsMasterClient)
-            PhotonNetwork.LoadLevel(SceneManager.GetActiveScene().name);
+        // PUN tidak memuat ulang scene yang sama pada client non-master saat scene sync aktif.
+        // Semua client sudah menyetujui melalui properti room, jadi muat ulang secara lokal.
+        if (PhotonNetwork.AutomaticallySyncScene)
+        {
+            PhotonNetwork.AutomaticallySyncScene = false;
+            pulihkanSyncSceneSetelahMuat = true;
+        }
+
+        PhotonNetwork.LoadLevel(SceneManager.GetActiveScene().name);
     }
 
     private void ResetMemuat() => memuat = false;
-
-    private void OnGUI()
-    {
-        if (!PhotonNetwork.InRoom || memuat || string.IsNullOrEmpty(AmbilIdPermintaan())) return;
-
-        Hitung(out int setuju, out int total);
-        if (total < 2 || setuju == 0) return;
-
-        if (gaya == null)
-        {
-            gaya = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-            gaya.normal.textColor = Color.white;
-        }
-
-        string teks = SayaSetuju
-            ? $"Menunggu pemain lain untuk restart ({setuju}/{total})"
-            : $"Pemain lain minta restart ({setuju}/{total}). Tekan Esc lalu Restart untuk setuju";
-
-        GUI.Label(new Rect(0f, 16f, Screen.width, 28f), teks, gaya);
-    }
 }

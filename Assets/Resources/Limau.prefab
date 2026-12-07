@@ -349,6 +349,18 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 211973962411012427, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.455
+      objectReference: {fileID: 0}
+    - target: {fileID: 211973962411012427, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.455
+      objectReference: {fileID: 0}
+    - target: {fileID: 211973962411012427, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.455
+      objectReference: {fileID: 0}
+    - target: {fileID: 211973962411012427, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_LocalPosition.y
       value: 0.6069823
       objectReference: {fileID: 0}
@@ -361,7 +373,15 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 3598245750574452133}
     - target: {fileID: 1048208014458139966, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      propertyPath: kecepatan
+      value: 2.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1048208014458139966, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: jedaRespawn
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 1048208014458139966, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      propertyPath: kecepatanLompat
       value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 1084431470256670741, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
@@ -422,23 +442,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Height
-      value: 1.5151515
+      value: 0.6893939
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Radius
-      value: 0.3685267
+      value: 0.1676797
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Center.x
-      value: 1.0321903
+      value: 0.4696466
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Center.y
-      value: 1.0222316
+      value: 0.7959208
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Center.z
-      value: -0.06999993
+      value: -0.03184997
       objectReference: {fileID: 0}
     - target: {fileID: 6616401215246869720, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       propertyPath: m_Direction
@@ -502,6 +522,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 823744959563479625, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8050967217553189222}
+    - targetCorrespondingSourceObject: {fileID: 823744959563479625, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1339904203005580288}
   m_SourcePrefab: {fileID: 100100000, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}
 --- !u!4 &2128389096765972118 stripped
 Transform:
@@ -570,13 +593,6 @@ MonoBehaviour:
     m_Bits: 4294967295
   asalSutra: {fileID: 1950137033109422879}
   offsetTangan: {x: 0, y: 0.5, z: 0}
-  spring: 6
-  damper: 7
-  massScale: 4.5
-  faktorPanjang: 0.85
-  jarakMinimum: 1.5
-  gayaAyun: 18
-  kecepatanGulung: 3
 --- !u!114 &1442849058313164261
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -640,10 +656,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LimauSilkSkill
   cooldownTembak: 0.4
   lepasDenganLompat: 1
-  jedaMomentum: 0.25
   kecepatanTarik: 6
   jarakSelesaiTarik: 1.5
   waktuMaksTarik: 5
+  kecepatanTarikLimau: 9
+  jarakBerhentiDariTitik: 0.35
 --- !u!114 &1386664076732854257
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -705,6 +722,22 @@ MonoBehaviour:
   intensitasMaks: 3
   kecepatanFade: 6
   vfxAura: {fileID: 0}
+--- !u!114 &1339904203005580288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4787623057972606982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61f1878973742c949a86784866a7a4b2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LimauHud
+  tampil: 1
+  ukuran: 56
+  jarak: 10
+  margin: 24
 --- !u!4 &5471485767937323780 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 211973962411012427, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}

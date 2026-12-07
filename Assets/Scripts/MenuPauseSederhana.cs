@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,14 +13,16 @@ public class MenuPauseSederhana : MonoBehaviour
     [SerializeField] private Toggle sfxMuteToggle;
 
     private bool initialized;
-    private TMP_Text labelTmp;
-    private Text labelLegacy;
-    private string labelAsli;
+
+    /// <summary>True kalau panel pause sedang terbuka. Dipakai popup restart agar tidak membuka kunci input terlalu cepat.</summary>
+    public static bool PauseTerbuka { get; private set; }
 
     public bool IsReady => initialized;
 
     private void Awake()
     {
+        PauseTerbuka = false;
+
         if (!ResolveUi())
             return;
 
@@ -42,16 +43,13 @@ public class MenuPauseSederhana : MonoBehaviour
         sfxSlider.onValueChanged.AddListener(TerapkanSfx);
         musicMuteToggle.onValueChanged.AddListener(TerapkanMuteMusic);
         sfxMuteToggle.onValueChanged.AddListener(TerapkanMuteSfx);
+        PersetujuanRestart.OnBerubah += SaatRestartBerubah;
     }
 
     private void Start()
     {
         if (!initialized)
             return;
-
-        labelTmp = restartButton.GetComponentInChildren<TMP_Text>();
-        labelLegacy = restartButton.GetComponentInChildren<Text>();
-        labelAsli = labelTmp != null ? labelTmp.text : (labelLegacy != null ? labelLegacy.text : null);
 
         GameAudio audio = GameAudio.Instance;
         musicSlider.SetValueWithoutNotify(audio != null ? audio.MusicVolume : PlayerPrefs.GetFloat(GameAudio.MusicVolumePref, 0.15f));
@@ -66,22 +64,13 @@ public class MenuPauseSederhana : MonoBehaviour
             return;
 
         if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            // Saat popup persetujuan restart tampil, pause menu tidak boleh dibuka.
+            if (PersetujuanRestart.Aktif && !panel.activeSelf)
+                return;
+
             AturPause(!panel.activeSelf);
-
-        if (panel.activeSelf)
-            PerbaruiLabelRestart();
-    }
-
-    private void PerbaruiLabelRestart()
-    {
-        if (labelAsli == null)
-            return;
-
-        PersetujuanRestart.Hitung(out int setuju, out int total);
-        string teks = setuju > 0 && total > 1 ? $"{labelAsli} ({setuju}/{total})" : labelAsli;
-
-        if (labelTmp != null) labelTmp.text = teks;
-        else if (labelLegacy != null) labelLegacy.text = teks;
+        }
     }
 
     private void OnDisable()
@@ -93,7 +82,9 @@ public class MenuPauseSederhana : MonoBehaviour
         if (sfxSlider != null) sfxSlider.onValueChanged.RemoveListener(TerapkanSfx);
         if (musicMuteToggle != null) musicMuteToggle.onValueChanged.RemoveListener(TerapkanMuteMusic);
         if (sfxMuteToggle != null) sfxMuteToggle.onValueChanged.RemoveListener(TerapkanMuteSfx);
+        PersetujuanRestart.OnBerubah -= SaatRestartBerubah;
 
+        PauseTerbuka = false;
         PlayerController.InputDikunci = false;
     }
 
@@ -147,7 +138,20 @@ public class MenuPauseSederhana : MonoBehaviour
     private void AturPause(bool buka)
     {
         panel.SetActive(buka);
+        PauseTerbuka = buka;
         PlayerController.InputDikunci = buka;
+    }
+
+    // Kalau ada permintaan restart dari pemain lain saat pause terbuka,
+    // tutup pause supaya hanya popup persetujuan yang terlihat.
+    // InputDikunci sengaja tidak disentuh di sini; popup yang mengaturnya.
+    private void SaatRestartBerubah()
+    {
+        if (PersetujuanRestart.Aktif && panel.activeSelf)
+        {
+            panel.SetActive(false);
+            PauseTerbuka = false;
+        }
     }
 
     private void Lanjut() => AturPause(false);
@@ -188,7 +192,13 @@ public class MenuPauseSederhana : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    private void RestartStage() => PersetujuanRestart.MintaAtauSetujui();
+    private void RestartStage()
+    {
+        if (PersetujuanRestart.Aktif) return;
+
+        PersetujuanRestart.Minta();
+        AturPause(false); // tutup pause, popup persetujuan yang akan tampil
+    }
 
     private void Keluar()
     {

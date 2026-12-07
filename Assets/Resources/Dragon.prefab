@@ -578,8 +578,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8375ee3e180a8e469a2f617ca07fe70, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  kecepatan: 5
-  kecepatanLompat: 5
+  kecepatan: 2.5
+  kecepatanLompat: 3
+  durasiTolakanLompat: 0.12
   lapisTanah:
     serializedVersion: 2
     m_Bits: 72
@@ -589,6 +590,7 @@ MonoBehaviour:
   teksNama: {fileID: 3828310713112838977}
   paramSpeed: Speed
   paramGrounded: Grounded
+  triggerJumpStart: JumpStart
 --- !u!54 &8130980180129655797
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -673,7 +675,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 627855c7f81362d41938ffe0b1475957, type: 3}
-  m_Name: ""
+  m_Name: 
   m_EditorClassIdentifier: PhotonUnityNetworking::Photon.Pun.PhotonTransformView
   m_SynchronizePosition: 1
   m_SynchronizeRotation: 1
@@ -750,6 +752,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DragonPushSkill
   tagPushable: Pushable
   jangkauan: 1.2
+  jangkauanPertahankanTarik: 4
   gayaDorong: 1000
   kecepatanMaks: 5
   gayaTarik: 500
@@ -768,9 +771,11 @@ MonoBehaviour:
   tagBreakable: Breakable
   jangkauan: 1.6
   cooldown: 0.8
-  waktuIsi: 1.2
-  radiusHantamanPenuh: 3
   waktuTundaHit: 0.15
+  waktuIsiPenuh: 0.9
+  radiusGelombang: 3.2
+  durasiDistun: 3
+  cooldownPenuh: 1.8
 --- !u!114 &4616716428163072852
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -787,9 +792,12 @@ MonoBehaviour:
   bolehDiUdara: 0
   pengaliMassa: 50
   staminaMaks: 100
-  biayaAktifPerDetik: 8
-  regenPerDetik: 12
+  isiUlangPerDetik: 1.2
+  jedaIsiUlang: 0.8
+  staminaMinimum: 1
   jendelaParry: 0.25
+  refundParry: 2
+  biayaBlok: 0.6
 --- !u!114 &7166368628275232717
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -805,7 +813,12 @@ MonoBehaviour:
   jaringan: {fileID: 0}
   animator: {fileID: 0}
   paramPush: IsPushing
+  paramPull: IsPulling
   paramSteel: IsSteelSkin
+  paramCharge: IsSmashCharging
+  paramSmashPower: SmashPower
+  triggerChargeStart: SmashChargeStart
+  triggerSteelIn: SteelIn
   triggerPukul: Smash
   vfxPukul: {fileID: 0}
   auraSteel: {fileID: 0}

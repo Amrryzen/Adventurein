@@ -1,4 +1,3 @@
-
 using Photon.Pun;
 using TMPro;
 using UnityEngine;
@@ -13,16 +12,29 @@ public class DoorController : MonoBehaviourPun
 
     [Header("UI")]
     [SerializeField] private TextMeshProUGUI teksPrompt;
+
     [Header("Progresi Tes")]
     [SerializeField] private int levelSesudahBuka = 0;
+    [Tooltip("Scene tujuan. Pindah scene baru terjadi saat player menyentuh object Home.")]
     [SerializeField] private string namaSceneSesudahBuka = "";
-    [SerializeField] private float jedaPindahScene = 1f;
 
     private bool playerDiArea;
     private bool pintuTerbuka;
     private PlayerKeyState playerSaatIni;
     private Vector3 posisiAwal;
     private bool pindahSceneSudahDiminta;
+
+    [Tooltip("Nama GameObject tujuan. Player harus menyentuhnya (setelah pintu terbuka) untuk pindah scene.")]
+    [SerializeField] private string namaObjekHome = "Home";
+
+    private Collider[] homeColliders;
+    private Collider colliderPemainLokal;
+    private float cekHomeBerikutnya;
+    private bool homeTidakDitemukan;
+    private bool sudahMeminta;
+
+    public bool PintuTerbuka => pintuTerbuka;
+    public bool PunyaSceneTujuan => !string.IsNullOrEmpty(namaSceneSesudahBuka);
 
     private void Start()
     {
@@ -31,7 +43,6 @@ public class DoorController : MonoBehaviourPun
 
         if (teksPrompt != null)
             teksPrompt.gameObject.SetActive(false);
-
     }
 
     private void Update()
@@ -48,6 +59,9 @@ public class DoorController : MonoBehaviourPun
                 kecepatanBuka * Time.deltaTime
             );
         }
+
+        if (pintuTerbuka)
+            CekSentuhanHome();
 
         if (!playerDiArea || pintuTerbuka) return;
 
@@ -75,8 +89,7 @@ public class DoorController : MonoBehaviourPun
 
     private void OnTriggerEnter(Collider other)
     {
-        PlayerController player =
-            other.GetComponentInParent<PlayerController>();
+        PlayerController player = other.GetComponentInParent<PlayerController>();
 
         if (player == null || !player.photonView.IsMine)
             return;
@@ -87,8 +100,7 @@ public class DoorController : MonoBehaviourPun
         if (teksPrompt != null)
         {
             teksPrompt.gameObject.SetActive(!pintuTerbuka);
-            teksPrompt.text = playerSaatIni != null &&
-                              playerSaatIni.PunyaKunci
+            teksPrompt.text = playerSaatIni != null && playerSaatIni.PunyaKunci
                 ? "Tekan F untuk membuka pintu"
                 : "Kamu membutuhkan kunci!";
         }
@@ -96,8 +108,7 @@ public class DoorController : MonoBehaviourPun
 
     private void OnTriggerExit(Collider other)
     {
-        PlayerController player =
-            other.GetComponentInParent<PlayerController>();
+        PlayerController player = other.GetComponentInParent<PlayerController>();
 
         if (player == null || !player.photonView.IsMine)
             return;
@@ -120,22 +131,22 @@ public class DoorController : MonoBehaviourPun
         PlayerKeyState state = playerView.GetComponent<PlayerKeyState>();
         if (state == null || !state.PunyaKunci) return;
 
-        // Kirimkan ID player yang membuka pintu ke semua client
         photonView.RPC(nameof(RPC_BukaPintu), RpcTarget.AllBuffered, playerViewID);
     }
 
     [PunRPC]
-    // Tambahkan parameter playerViewID di sini
-    private void RPC_BukaPintu(int playerViewID) 
+    private void RPC_BukaPintu(int playerViewID)
     {
         if (pintuTerbuka) return;
         pintuTerbuka = true;
+
+        MulaiCutsceneKamera();
 
         if (GameAudio.Instance != null)
             GameAudio.Instance.PlayGateOpen();
 
         if (teksPrompt != null) teksPrompt.gameObject.SetActive(false);
-        
+
         if (PanelMenang.Instance != null)
             PanelMenang.Instance.Tampil();
         else
@@ -148,43 +159,111 @@ public class DoorController : MonoBehaviourPun
             PlayerKeyState state = playerView.GetComponent<PlayerKeyState>();
             if (state != null)
             {
-                state.SetPunyaKunci(false); // Reset status punya kunci
-                
-                // Hancurkan objek kunci (child) yang menempel di keyAnchor
+                state.SetPunyaKunci(false);
+
                 foreach (Transform child in state.KeyAnchor)
-                {
                     Destroy(child.gameObject);
-                }
             }
         }
 
-                if (levelSesudahBuka > 0)
-                {
-                    BiomeProgression progresi = BiomeProgression.Instance;
-                    if (progresi != null)
-                        progresi.MintaGantiLevel(levelSesudahBuka);
-                }
+        // Ganti level bioma hanya dari master supaya tidak dikirim berkali-kali.
+        if (levelSesudahBuka > 0 && PhotonNetwork.IsMasterClient)
+        {
+            BiomeProgression progresi = BiomeProgression.Instance;
+            if (progresi != null)
+                progresi.MintaGantiLevel(levelSesudahBuka);
+        }
 
-                if (!string.IsNullOrEmpty(namaSceneSesudahBuka))
-                    StartCoroutine(PindahSceneTes());
+        // Pindah scene TIDAK otomatis lagi. Dipicu CekSentuhanHome() saat player menyentuh Home.
     }
 
-    private System.Collections.IEnumerator PindahSceneTes()
+    private void MulaiCutsceneKamera()
     {
-        if (pindahSceneSudahDiminta)
-            yield break;
+        Camera kameraUtama = Camera.main;
+        if (kameraUtama == null)
+        {
+            Debug.LogWarning("Cutscene gerbang dilewati karena Main Camera tidak ditemukan.", this);
+            return;
+        }
 
-        pindahSceneSudahDiminta = true;
-        yield return new WaitForSeconds(jedaPindahScene);
+        CameraIkut kameraIkut = kameraUtama.GetComponent<CameraIkut>();
+        if (kameraIkut == null)
+        {
+            Debug.LogWarning("Cutscene gerbang dilewati karena Main Camera tidak memiliki CameraIkut.", this);
+            return;
+        }
+
+        Transform targetSorot = modelPintu != null ? modelPintu : transform.Find("Gerbang");
+        kameraIkut.MulaiCutsceneGerbang(targetSorot != null ? targetSorot : transform);
+    }
+
+    /// <summary>
+    /// Setelah pintu terbuka, cek (10x/detik) apakah player lokal menyentuh object Home.
+    /// Tidak perlu script tambahan di Home, cukup object bernama "Home" yang punya Collider.
+    /// </summary>
+    private void CekSentuhanHome()
+    {
+        if (sudahMeminta || pindahSceneSudahDiminta || !PunyaSceneTujuan) return;
+        if (Time.time < cekHomeBerikutnya) return;
+        cekHomeBerikutnya = Time.time + 0.1f;
+
+        if (homeColliders == null)
+        {
+            if (homeTidakDitemukan) return;
+
+            GameObject home = GameObject.Find(namaObjekHome);
+            Collider[] ditemukan = home != null ? home.GetComponentsInChildren<Collider>() : null;
+            if (ditemukan == null || ditemukan.Length == 0)
+            {
+                homeTidakDitemukan = true;
+                Debug.LogError($"Object '{namaObjekHome}' dengan Collider tidak ditemukan di scene.", this);
+                return;
+            }
+
+            homeColliders = ditemukan;
+        }
+
+        if (colliderPemainLokal == null)
+        {
+            foreach (PlayerController p in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+            {
+                if (!p.photonView.IsMine) continue;
+
+                colliderPemainLokal = p.GetComponentInChildren<Collider>();
+                break;
+            }
+
+            if (colliderPemainLokal == null) return;
+        }
+
+        foreach (Collider home in homeColliders)
+        {
+            if (home == null || !home.bounds.Intersects(colliderPemainLokal.bounds)) continue;
+
+            sudahMeminta = true;
+            MintaPindahScene();
+            return;
+        }
+    }
+
+    private void MintaPindahScene()
+    {
+        if (!pintuTerbuka || !PunyaSceneTujuan) return;
 
         if (PhotonNetwork.InRoom)
-        {
-            if (PhotonNetwork.IsMasterClient)
-                PhotonNetwork.LoadLevel(namaSceneSesudahBuka);
-        }
+            photonView.RPC(nameof(RPC_MintaPindahScene), RpcTarget.MasterClient);
         else
-        {
             SceneManager.LoadScene(namaSceneSesudahBuka);
-        }
+    }
+
+    [PunRPC]
+    private void RPC_MintaPindahScene(PhotonMessageInfo info)
+    {
+        if (!PhotonNetwork.IsMasterClient) return;
+        if (!pintuTerbuka || pindahSceneSudahDiminta || !PunyaSceneTujuan) return;
+
+        pindahSceneSudahDiminta = true;
+        // Dengan AutomaticallySyncScene = true, semua client ikut pindah.
+        ScreenTransition.LoadScene(namaSceneSesudahBuka);
     }
 }

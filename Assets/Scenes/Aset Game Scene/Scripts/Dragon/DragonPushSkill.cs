@@ -2,50 +2,73 @@ using UnityEngine;
 
 /// <summary>
 /// LEVEL 1 - PUSH.
-/// Tahan E + bergerak ke arah objek bertag "Pushable" -> beri gaya dorong fisik tambahan.
+/// Tahan E di dekat objek Pushable: bergerak maju untuk mendorong, mundur untuk menarik.
 /// Dragon mengambil kepemilikan (ownership) objek lebih dulu agar fisika dijalankan di client Dragon,
 /// lalu PhotonRigidbodyView menyebarkan posisinya ke pemain lain.
 /// </summary>
+[RequireComponent(typeof(PlayerController))]
 public class DragonPushSkill : DragonSkillBase
 {
     public override DragonSkillType Tipe => DragonSkillType.Push;
 
     [SerializeField] private string tagPushable = "Pushable";
     [SerializeField] private float jangkauan = 1.2f;
+    [SerializeField, Min(0f)] private float jangkauanPertahankanTarik = 4f;
     [Tooltip("Newton. Kira-kira massa objek x percepatan yang diinginkan.")]
     [SerializeField] private float gayaDorong = 600f;
     [SerializeField] private float kecepatanMaks = 2.5f;
     [SerializeField] private float gayaTarik = 500f;
+    [SerializeField, Range(0.1f, 1f)] private float pengaliKecepatanSaatManipulasi = 0.5f;
 
+    private PlayerController pemain;
     private PushableObject target;
     private float arahDorong;
     private bool mendorong;
     private bool menarik;
     private bool aksiAktif;
     private bool arahTarikAktif;
-    private float arahTarik;
     private bool sudahPeringatan;
+    private bool sudahPeringatanKendali;
+    private bool sudahLogGaya;
+    private float waktuMulaiTarget;
+
+    private void Awake()
+    {
+        pemain = GetComponent<PlayerController>();
+    }
 
     public override void OnUpdateSkill()
     {
         PushableObject kandidat = null;
+        bool dorongKandidat = false;
+        bool tarikKandidat = false;
         bool aksiDitekan = Masukan.Ditahan;
 
-        if (aksiDitekan &&
-            Fisik.TryCariTerdekat(tagPushable, jangkauan, out Collider kol))
+        if (aksiDitekan)
         {
-            kandidat = kol.GetComponentInParent<PushableObject>();
+            bool ditemukan = Fisik.TryCariTerdekat(tagPushable, jangkauan, out Collider kol);
+            if (ditemukan)
+            {
+                kandidat = kol.GetComponentInParent<PushableObject>();
 
-            if (kandidat == null)
-            {
-                PeringatanSekali(kol);
+                if (kandidat == null)
+                    PeringatanSekali(kol);
             }
-            else
+            else if (menarik &&
+                     target != null &&
+                     Vector3.Distance(target.Body.position, transform.position) <= jangkauanPertahankanTarik)
             {
-                if (Masukan.Horizontal == 0f)
+                kandidat = target;
+            }
+
+            if (kandidat != null)
+            {
+                float arahKeObjek = Mathf.Sign(kandidat.transform.position.x - transform.position.x);
+                pemain.AturArahHadap(arahKeObjek);
+                dorongKandidat = Masukan.Horizontal == arahKeObjek;
+                tarikKandidat = Masukan.Horizontal == -arahKeObjek;
+                if (!dorongKandidat && !tarikKandidat)
                     kandidat = null;
-                else
-                    arahTarik = Masukan.Horizontal;
             }
         }
 
@@ -54,21 +77,18 @@ public class DragonPushSkill : DragonSkillBase
             DragonDebug.Log("Push berhenti");
             target.LepasKendali();
         }
+        if (target != kandidat)
+        {
+            sudahPeringatanKendali = false;
+            sudahLogGaya = false;
+            waktuMulaiTarget = Time.time;
+        }
 
         bool mulaiBaru = target == null && kandidat != null;
         target = kandidat;
         arahDorong = Masukan.Horizontal;
-        if (target != null)
-        {
-            float arahKeObjek = Mathf.Sign(target.transform.position.x - transform.position.x);
-            menarik = arahKeObjek != arahTarik;
-        }
-        else
-        {
-            menarik = false;
-        }
-
-        mendorong = Masukan.Ditahan && target != null && !menarik;
+        menarik = target != null && tarikKandidat;
+        mendorong = target != null && dorongKandidat;
 
         if (target != null)
         {
@@ -78,21 +98,63 @@ public class DragonPushSkill : DragonSkillBase
                     : $"Push mulai pada '{target.name}'");
             target.AmbilKendali();
         }
+        pemain.KunciArahHadap = aksiDitekan;
         SetMendorong(mendorong || menarik, menarik);
+        pemain.PengaliKecepatanGerak = mendorong || menarik
+            ? pengaliKecepatanSaatManipulasi
+            : 1f;
     }
 
     public override void OnFixedUpdateSkill()
     {
-        if ((!mendorong && !menarik) || target == null || !target.AdaKendali) return;
+        if ((!mendorong && !menarik) || target == null)
+        {
+            sudahLogGaya = false;
+            return;
+        }
+
+        if (!target.AdaKendali)
+        {
+            if (!sudahPeringatanKendali)
+            {
+                DragonDebug.Peringatan(
+                    $"Tarikan tertahan: '{target.name}' belum dimiliki Dragon; " +
+                    $"kinematic={target.Body.isKinematic}, ownerActor={target.GetComponent<Photon.Pun.PhotonView>().OwnerActorNr}",
+                    target);
+                sudahPeringatanKendali = true;
+            }
+            return;
+        }
+
+        if (sudahPeringatanKendali)
+            DragonDebug.Log($"Ownership '{target.name}' berhasil; kinematic={target.Body.isKinematic}", target);
+        sudahPeringatanKendali = false;
+
+        if (!sudahLogGaya && Time.time - waktuMulaiTarget >= 0.25f)
+        {
+            DragonDebug.Log(
+                $"Hasil gaya {(menarik ? "tarik" : "dorong")} '{target.name}': " +
+                $"arahX={(menarik ? -pemain.ArahHadap : arahDorong):F0}, kinematic={target.Body.isKinematic}, " +
+                $"constraints={target.Body.constraints}, massa={target.Body.mass}, " +
+                $"posX={target.Body.position.x:F2}, velocityX={target.Body.linearVelocity.x:F2}",
+                target);
+            sudahLogGaya = true;
+        }
 
         if (menarik)
-            Fisik.DorongTarget(target.Body, arahTarik, gayaTarik, kecepatanMaks);
+            Fisik.TarikTarget(
+                target.Body,
+                -pemain.ArahHadap,
+                gayaTarik,
+                kecepatanMaks * pengaliKecepatanSaatManipulasi);
         else
             Fisik.DorongTarget(target.Body, arahDorong, gayaDorong, kecepatanMaks);
     }
 
     public override void OnKeluar()
     {
+        pemain.KunciArahHadap = false;
+        pemain.PengaliKecepatanGerak = 1f;
         if (target != null) target.LepasKendali();
         target = null;
         SetMendorong(false, false);
