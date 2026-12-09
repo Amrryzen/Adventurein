@@ -149,7 +149,7 @@ public class DoorController : MonoBehaviourPun
 
         if (PanelMenang.Instance != null)
             PanelMenang.Instance.Tampil();
-        else
+        else if (!PunyaSceneTujuan)
             Debug.LogError("PanelMenang belum dipasang di scene.");
 
         // Hapus kunci dari tangan/anchor player

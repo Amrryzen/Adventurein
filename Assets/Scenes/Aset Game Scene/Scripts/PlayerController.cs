@@ -57,6 +57,8 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
     private Vector3 titikRespawn;
     private Quaternion rotasiRespawn;
     private bool titikRespawnDiatur;
+    private SemutEnemyAI semutDitumpangi;
+    private Vector3 posisiSemutSebelumnya;
 
     private float animSpeed;
     private bool grounded;
@@ -284,6 +286,22 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
 
         grounded = CekTanah() && rb.linearVelocity.y <= 0.1f;
 
+        Vector3 gerakanSemut = Vector3.zero;
+        if (semutDitumpangi != null)
+        {
+            if (!semutDitumpangi.BisaMembawaPemain)
+            {
+                semutDitumpangi = null;
+            }
+            else
+            {
+                Vector3 posisiSemut = semutDitumpangi.transform.position;
+                if (grounded)
+                    gerakanSemut = posisiSemut - posisiSemutSebelumnya;
+                posisiSemutSebelumnya = posisiSemut;
+            }
+        }
+
         Vector3 v = rb.linearVelocity;
         if (Mathf.Abs(DorongLuarX) > 0.001f)
         {
@@ -306,6 +324,12 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
 
         if (sedangTolakanLompat)
             v.y = TerapkanTolakanLompat(v.y);
+
+        if (grounded && Time.fixedDeltaTime > 0f)
+        {
+            v.x += gerakanSemut.x / Time.fixedDeltaTime;
+            v.y += gerakanSemut.y / Time.fixedDeltaTime;
+        }
 
         jumpDitekan = false;
 
@@ -369,6 +393,12 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
     private void MulaiMati()
     {
         if (!photonView.IsMine || mati) return;
+        semutDitumpangi = null;
+
+        PlayerKeyState keyState = GetComponent<PlayerKeyState>();
+        if (keyState != null)
+            keyState.KembalikanKunciSaatMati();
+
         if (alurKebalSemutMerah != null)
         {
             StopCoroutine(alurKebalSemutMerah);
@@ -403,6 +433,17 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
         if (!photonView.IsMine || mati)
             return;
 
+        SemutEnemyAI semut = collision.collider.GetComponentInParent<SemutEnemyAI>();
+        if (semut != null &&
+            semut.BisaMembawaPemain &&
+            rb.linearVelocity.y <= 0.1f &&
+            col.bounds.min.y >= collision.collider.bounds.max.y - 0.25f &&
+            semutDitumpangi != semut)
+        {
+            semutDitumpangi = semut;
+            posisiSemutSebelumnya = semut.transform.position;
+        }
+
         BreakableObject batu =
             collision.collider.GetComponentInParent<BreakableObject>();
         if (batu == null || !batu.PemainDicegahNaik)
@@ -416,6 +457,13 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
         }
 
         GeserKeluarDariBatu(collision.collider);
+    }
+
+    private void OnCollisionExit(Collision collision)
+    {
+        SemutEnemyAI semut = collision.collider.GetComponentInParent<SemutEnemyAI>();
+        if (semut != null && semutDitumpangi == semut)
+            semutDitumpangi = null;
     }
 
     private void GeserKeluarDariBatu(Collider colliderBatu)
@@ -539,6 +587,9 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
         if (info.Sender == null ||
             info.Sender.ActorNumber != photonView.OwnerActorNr)
             return;
+
+        if (GameAudio.Instance != null)
+            GameAudio.Instance.PlayCheckpoint();
 
         foreach (PlayerController pemain in FindObjectsByType<PlayerController>(
                      FindObjectsSortMode.None))

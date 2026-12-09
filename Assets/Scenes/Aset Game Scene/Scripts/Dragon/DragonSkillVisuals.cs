@@ -79,6 +79,8 @@ public class DragonSkillVisuals : MonoBehaviour
         {
             case DragonSkillType.Push:
                 SetBool(hashPush, aktif);
+                if (aktif && GameAudio.Instance != null)
+                    GameAudio.Instance.PlayDragonPush();
                 break;
 
             case DragonSkillType.Destroy:
@@ -89,6 +91,8 @@ public class DragonSkillVisuals : MonoBehaviour
             case DragonSkillType.SteelSkin:
                 SetBool(hashSteel, aktif);
                 if (aktif) SetTrigger(hashSteelIn);
+                if (aktif && GameAudio.Instance != null)
+                    GameAudio.Instance.PlayDragonSteelSkin();
                 if (auraSteel != null) auraSteel.SetActive(aktif);
                 break;
         }
@@ -96,6 +100,9 @@ public class DragonSkillVisuals : MonoBehaviour
 
     private void SaatPukulan(Vector3 titik)
     {
+        if (GameAudio.Instance != null)
+            GameAudio.Instance.PlayDragonSmash();
+
         ParticleSystem vfx = vfxPukul != null ? vfxPukul : vfxPukulDefault;
         if (vfx != null)
         {

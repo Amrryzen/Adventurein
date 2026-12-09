@@ -17,10 +17,8 @@ public class GameAudio : MonoBehaviour
     [Header("Pengaturan Suara")]
     [SerializeField] private Slider musicSlider;
     [SerializeField] private Slider sfxSlider;
-    [SerializeField] private Button musicMuteButton;
-    [SerializeField] private Button sfxMuteButton;
-    [SerializeField] private Text musicButtonText;
-    [SerializeField] private Text sfxButtonText;
+    [SerializeField] private Toggle musicMuteToggle;
+    [SerializeField] private Toggle sfxMuteToggle;
 
     [SerializeField] private AudioClip lobbyBgm;
     [SerializeField] private AudioClip gameBgm;
@@ -32,6 +30,15 @@ public class GameAudio : MonoBehaviour
     [SerializeField] private AudioClip win;
     [SerializeField] private AudioClip bouncer;
     [SerializeField] private AudioClip buttonTap;
+
+    [Header("Checkpoint dan skill")]
+    [SerializeField] private AudioClip checkpoint;
+    [SerializeField] private AudioClip limauInflate;
+    [SerializeField] private AudioClip limauSilk;
+    [SerializeField] private AudioClip limauBioluminescence;
+    [SerializeField] private AudioClip dragonSmash;
+    [SerializeField] private AudioClip dragonSteelSkin;
+    [SerializeField] private AudioClip dragonPush;
 
     private readonly List<Button> buttons = new();
     private AudioSource musicSource;
@@ -84,11 +91,11 @@ public class GameAudio : MonoBehaviour
         if (sfxSlider != null)
             sfxSlider.onValueChanged.AddListener(SetSfxVolume);
 
-        if (musicMuteButton != null)
-            musicMuteButton.onClick.AddListener(ToggleMusicMute);
+        if (musicMuteToggle != null)
+            musicMuteToggle.onValueChanged.AddListener(SetMusicMuted);
 
-        if (sfxMuteButton != null)
-            sfxMuteButton.onClick.AddListener(ToggleSfxMute);
+        if (sfxMuteToggle != null)
+            sfxMuteToggle.onValueChanged.AddListener(SetSfxMuted);
     }
 
     private void OnDisable()
@@ -99,11 +106,11 @@ public class GameAudio : MonoBehaviour
         if (sfxSlider != null)
             sfxSlider.onValueChanged.RemoveListener(SetSfxVolume);
 
-        if (musicMuteButton != null)
-            musicMuteButton.onClick.RemoveListener(ToggleMusicMute);
+        if (musicMuteToggle != null)
+            musicMuteToggle.onValueChanged.RemoveListener(SetMusicMuted);
 
-        if (sfxMuteButton != null)
-            sfxMuteButton.onClick.RemoveListener(ToggleSfxMute);
+        if (sfxMuteToggle != null)
+            sfxMuteToggle.onValueChanged.RemoveListener(SetSfxMuted);
     }
 
     private void OnDestroy()
@@ -186,11 +193,11 @@ public class GameAudio : MonoBehaviour
         if (sfxSlider != null)
             sfxSlider.SetValueWithoutNotify(SfxVolume);
 
-        if (musicButtonText != null)
-            musicButtonText.text = IsMusicMuted ? "BGM: OFF" : "BGM: ON";
+        if (musicMuteToggle != null)
+            musicMuteToggle.SetIsOnWithoutNotify(IsMusicMuted);
 
-        if (sfxButtonText != null)
-            sfxButtonText.text = IsSfxMuted ? "SFX: OFF" : "SFX: ON";
+        if (sfxMuteToggle != null)
+            sfxMuteToggle.SetIsOnWithoutNotify(IsSfxMuted);
     }
 
     public float MusicVolume =>
@@ -211,6 +218,13 @@ public class GameAudio : MonoBehaviour
     public void PlayGateOpen() => PlayEffect(gateOpen);
     public void PlayWin() => PlayEffect(win);
     public void PlayBouncer() => PlayEffect(bouncer);
+    public void PlayCheckpoint() => PlayEffect(checkpoint);
+    public void PlayLimauInflate() => PlayEffect(limauInflate);
+    public void PlayLimauSilk() => PlayEffect(limauSilk);
+    public void PlayLimauBioluminescence() => PlayEffect(limauBioluminescence);
+    public void PlayDragonSmash() => PlayEffect(dragonSmash);
+    public void PlayDragonSteelSkin() => PlayEffect(dragonSteelSkin);
+    public void PlayDragonPush() => PlayEffect(dragonPush);
 
     private void PlayButtonTap() => PlayEffect(buttonTap);
 

@@ -757,10 +757,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameAudio
   musicSlider: {fileID: 0}
   sfxSlider: {fileID: 0}
-  musicMuteButton: {fileID: 0}
-  sfxMuteButton: {fileID: 0}
-  musicButtonText: {fileID: 0}
-  sfxButtonText: {fileID: 0}
+  musicMuteToggle: {fileID: 0}
+  sfxMuteToggle: {fileID: 0}
   lobbyBgm: {fileID: 8300000, guid: 15dbac77b4df51540875325611fc790d, type: 3}
   gameBgm: {fileID: 8300000, guid: 8f03d63f41fa24d4a8b75ee7d97e8d00, type: 3}
   walk: {fileID: 8300000, guid: 11118779939fa474599b4d516d76883c, type: 3}
@@ -771,6 +769,13 @@ MonoBehaviour:
   win: {fileID: 8300000, guid: 3ca4b16d97454ba43a8799d8c3537834, type: 3}
   bouncer: {fileID: 8300000, guid: feb0926a035406440b04eefdd8dd5a7a, type: 3}
   buttonTap: {fileID: 8300000, guid: 65fd0fe9b344c3e418841574596cdf86, type: 3}
+  checkpoint: {fileID: 0}
+  limauInflate: {fileID: 0}
+  limauSilk: {fileID: 0}
+  limauBioluminescence: {fileID: 0}
+  dragonSmash: {fileID: 0}
+  dragonSteelSkin: {fileID: 0}
+  dragonPush: {fileID: 0}
 --- !u!1001 &181633124
 PrefabInstance:
   m_ObjectHideFlags: 0

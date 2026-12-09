@@ -6,6 +6,8 @@ public class SemutEnemyAI : EnemyAIBase
     private static readonly int StateAttack = Animator.StringToHash("Base Layer.Attack");
     private static readonly int StateDeath = Animator.StringToHash("Base Layer.Death");
 
+    public bool BisaMembawaPemain => !agresif && !sudahDikalahkan;
+
     [SerializeField] private float kecepatanPatroli = 1.4f;
     [SerializeField] private float jarakPatroli = 1.5f;
     [SerializeField] private Transform[] waypointPatroli;

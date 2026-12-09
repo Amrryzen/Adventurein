@@ -29,18 +29,97 @@ public class Bouncer : MonoBehaviour
             animasiLegacy.enabled = false;
 
         MeshCollider meshCollider = kol as MeshCollider;
-        if (meshCollider != null && meshCollider.sharedMesh == null)
+        if (meshCollider != null)
         {
-            SkinnedMeshRenderer meshRenderer = GetComponent<SkinnedMeshRenderer>();
-            if (meshRenderer != null && meshRenderer.sharedMesh != null)
+            Mesh mesh = meshCollider.sharedMesh;
+            if (mesh == null)
             {
-                meshCollider.sharedMesh = meshRenderer.sharedMesh;
+                SkinnedMeshRenderer skinnedRenderer =
+                    GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if (skinnedRenderer != null)
+                    mesh = skinnedRenderer.sharedMesh;
+
+                if (mesh == null)
+                {
+                    MeshFilter meshFilter = GetComponentInChildren<MeshFilter>(true);
+                    if (meshFilter != null)
+                        mesh = meshFilter.sharedMesh;
+                }
+            }
+
+            if (MeshHasCollisionGeometry(mesh))
+            {
+                meshCollider.sharedMesh = mesh;
             }
             else
             {
-                Debug.LogError("Bouncer requires a mesh for its MeshCollider.", this);
+                meshCollider.enabled = false;
+                kol = CreateFallbackCollider();
+                Debug.LogWarning(
+                    "Bouncer mesh is missing or has no usable triangles; using a box collider.",
+                    this);
             }
         }
+    }
+
+    private static bool MeshHasCollisionGeometry(Mesh mesh)
+    {
+        if (mesh == null || !mesh.isReadable || mesh.vertexCount < 3)
+            return false;
+
+        Vector3[] vertices = mesh.vertices;
+        for (int subMesh = 0; subMesh < mesh.subMeshCount; subMesh++)
+        {
+            int[] indices = mesh.GetIndices(subMesh);
+            for (int i = 0; i + 2 < indices.Length; i += 3)
+            {
+                Vector3 edgeA = vertices[indices[i + 1]] - vertices[indices[i]];
+                Vector3 edgeB = vertices[indices[i + 2]] - vertices[indices[i]];
+                if (Vector3.Cross(edgeA, edgeB).sqrMagnitude > 0.00000001f)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private BoxCollider CreateFallbackCollider()
+    {
+        BoxCollider boxCollider = GetComponent<BoxCollider>();
+        if (boxCollider == null)
+            boxCollider = gameObject.AddComponent<BoxCollider>();
+
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+        {
+            boxCollider.center = Vector3.zero;
+            boxCollider.size = Vector3.one;
+            boxCollider.enabled = true;
+            return boxCollider;
+        }
+
+        Bounds worldBounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            worldBounds.Encapsulate(renderers[i].bounds);
+
+        Vector3 firstCorner = transform.InverseTransformPoint(worldBounds.min);
+        Bounds localBounds = new Bounds(firstCorner, Vector3.zero);
+        for (int corner = 0; corner < 8; corner++)
+        {
+            Vector3 worldCorner = new Vector3(
+                (corner & 1) == 0 ? worldBounds.min.x : worldBounds.max.x,
+                (corner & 2) == 0 ? worldBounds.min.y : worldBounds.max.y,
+                (corner & 4) == 0 ? worldBounds.min.z : worldBounds.max.z);
+            localBounds.Encapsulate(transform.InverseTransformPoint(worldCorner));
+        }
+
+        boxCollider.center = localBounds.center;
+        boxCollider.size = new Vector3(
+            Mathf.Max(localBounds.size.x, 0.1f),
+            Mathf.Max(localBounds.size.y, 0.1f),
+            Mathf.Max(localBounds.size.z, 0.1f));
+        boxCollider.enabled = true;
+        return boxCollider;
     }
 
     public void MainkanAnimasiPantul()

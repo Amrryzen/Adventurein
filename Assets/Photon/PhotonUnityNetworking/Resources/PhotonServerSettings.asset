@@ -79,6 +79,8 @@ MonoBehaviour:
   - RPC_MintaKalah
   - RPC_AnimasikanBouncer
   - RPC_MintaSeranganKontak
+  - RPC_KembalikanKunciKePosisiAwal
+  - RPC_MintaKembalikanKunci
   DisableAutoOpenWizard: 1
   ShowSettings: 1
   DevRegionSetOnce: 0

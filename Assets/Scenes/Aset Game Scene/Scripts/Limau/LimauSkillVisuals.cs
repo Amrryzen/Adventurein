@@ -115,11 +115,15 @@ public class LimauSkillVisuals : MonoBehaviour
         {
             SetBool(hInflated, aktif);
             SetTrigger(aktif ? hInflateIn : hInflateOut);
+            if (aktif && GameAudio.Instance != null)
+                GameAudio.Instance.PlayLimauInflate();
         }
         if (tipe == LimauSkillType.Bioluminesensi)
         {
             SetBool(hGlowing, aktif);
             SetTrigger(aktif ? hGlowOn : hGlowOff);
+            if (aktif && GameAudio.Instance != null)
+                GameAudio.Instance.PlayLimauBioluminescence();
         }
 
         if (tipe != LimauSkillType.Bioluminesensi) return;
@@ -140,6 +144,9 @@ public class LimauSkillVisuals : MonoBehaviour
         titikTujuan = titik;
         targetIkut = target;
         panjangTampil = 0f;
+
+        if (GameAudio.Instance != null)
+            GameAudio.Instance.PlayLimauSilk();
 
         if (garis != null) garis.enabled = true;
         AturPartikelSilk(true);
