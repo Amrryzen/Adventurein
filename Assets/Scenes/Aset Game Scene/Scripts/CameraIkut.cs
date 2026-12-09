@@ -22,7 +22,14 @@ public class CameraIkut : MonoBehaviour
 
     private bool sedangCutscene;
     private bool inputDikunciSebelumnya;
+    private bool irisBuka;
     private Transform gerbangMenungguCutscene;
+
+    private void OnEnable()
+    {
+        ScreenTransition.SetelahIrisBuka += TandaiIrisBuka;
+    }
+
     public static void Daftar(Transform t)
     {
         target = t;
@@ -50,6 +57,10 @@ public class CameraIkut : MonoBehaviour
         GameObject home = GameObject.Find("Home");
         if (home == null)
             yield break;
+
+        while (!irisBuka)
+            yield return null;
+        yield return null;
 
         inputDikunciSebelumnya = PlayerController.InputDikunci;
         PlayerController.InputDikunci = true;
@@ -80,15 +91,20 @@ public class CameraIkut : MonoBehaviour
 
         Vector3 posisiAkhirIntro = new Vector3(
             target.position.x - offsetHorizontalIntro,
-            target.position.y + tinggiOffset - penurunanTinggiKamera,
+            TinggiPusatPemain(target) + tinggiOffset - penurunanTinggiKamera,
             target.position.z
         );
         yield return GerakkanKamera(posisiAkhirIntro, arahMinusX, durasiIntro);
 
         if (target != null)
         {
+            Vector3 titikFokusPemain = new Vector3(
+                target.position.x,
+                TinggiPusatPemain(target) + tinggiFokusPemain,
+                target.position.z
+            );
             Quaternion arahPlayer = Quaternion.LookRotation(
-                target.position + Vector3.up * tinggiFokusPemain - transform.position,
+                titikFokusPemain - transform.position,
                 Vector3.up
             );
             yield return GerakkanKamera(transform.position, arahPlayer, durasiSorotGerbang);
@@ -181,9 +197,21 @@ public class CameraIkut : MonoBehaviour
     {
         return new Vector3(
             pemain.position.x,
-            pemain.position.y + tinggiOffset - penurunanTinggiKamera,
+            TinggiPusatPemain(pemain) + tinggiOffset - penurunanTinggiKamera,
             posisiZ
         );
+    }
+
+    private static float TinggiPusatPemain(Transform pemain)
+    {
+        if (pemain.GetComponent<LimauPhysicsHandler>() != null)
+        {
+            CapsuleCollider kapsul = pemain.GetComponent<CapsuleCollider>();
+            if (kapsul != null)
+                return kapsul.bounds.center.y;
+        }
+
+        return pemain.position.y;
     }
 
     private void SelesaikanCutscene()
@@ -201,10 +229,17 @@ public class CameraIkut : MonoBehaviour
 
     private void OnDisable()
     {
+        ScreenTransition.SetelahIrisBuka -= TandaiIrisBuka;
+
         if (!sedangCutscene)
             return;
 
         sedangCutscene = false;
         PlayerController.InputDikunci = inputDikunciSebelumnya;
+    }
+
+    private void TandaiIrisBuka()
+    {
+        irisBuka = true;
     }
 }

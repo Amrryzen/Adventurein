@@ -41,6 +41,19 @@ public class LimauPhysicsHandler : MonoBehaviour
     public bool SudahMengembang =>
         faktorTarget > 1f && faktor >= 1f + (faktorMaks - 1f) * ambangSiap;
 
+    public void AturUkuranDasar(Vector3 skalaModel)
+    {
+        radiusAsal = kapsul.radius;
+        tinggiAsal = kapsul.height;
+        centerAsal = kapsul.center;
+        skalaModelAsal = skalaModel;
+        if (model != null)
+        {
+            model.localScale = skalaModelAsal * faktor;
+            posisiModelAsal = model.localPosition;
+        }
+    }
+
     private void Awake()
     {
         kapsul = GetComponent<CapsuleCollider>();

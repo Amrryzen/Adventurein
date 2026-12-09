@@ -72,6 +72,13 @@ MonoBehaviour:
   - RPC_ModeTarik
   - RPC_SimpanCheckpointUntukSemuaPemain
   - RPC_MintaPindahScene
+  - RPC_MintaStun
+  - RPC_SerangPlayer
+  - RPC_TerapkanStun
+  - RPC_Kalah
+  - RPC_MintaKalah
+  - RPC_AnimasikanBouncer
+  - RPC_MintaSeranganKontak
   DisableAutoOpenWizard: 1
   ShowSettings: 1
   DevRegionSetOnce: 0

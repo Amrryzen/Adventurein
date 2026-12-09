@@ -1,12 +1,8 @@
 using Photon.Pun;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Serialization;
 
-/// <summary>
-/// Dipasang pada objek bertag "Breakable" (batu yang bisa diremukkan).
-/// Penghancuran disinkronkan lewat RPC AllBuffered: pemain yang bergabung belakangan
-/// juga akan melihat batu tersebut sudah hancur.
-/// </summary>
 [RequireComponent(typeof(PhotonView))]
 public class BreakableObject : MonoBehaviourPun
 {
@@ -19,11 +15,21 @@ public class BreakableObject : MonoBehaviourPun
     [Tooltip("Batu keras: hanya pecah oleh Hantaman Penuh (tahan Q sampai penuh).")]
     [SerializeField] private bool keras;
 
+    [Tooltip("Collider yang diaktifkan saat batu ini hancur.")]
+    [SerializeField] private Collider[] colliderDibukaSaatHancur;
+
+    [Tooltip("Pemain tidak dapat menggunakan batu ini sebagai pijakan sebelum dihancurkan.")]
+    [FormerlySerializedAs("pemainJatuhMenembusSebelumHancur")]
+    [SerializeField] private bool pemainDicegahNaikSebelumHancur;
+
     private const float TenagaMinimumKeras = 0.99f;
 
     private bool sudahHancur;
     private bool permintaanHancurTerkirim;
     private bool pengumumanHancurTerkirim;
+
+    public bool PemainDicegahNaik =>
+        pemainDicegahNaikSebelumHancur && !sudahHancur;
 
     /// <summary>Dipanggil Dragon (owner). Mengirim permintaan hancur ke semua client.</summary>
     public void RequestHancurkan(float tenaga = 0f)
@@ -95,6 +101,15 @@ public class BreakableObject : MonoBehaviourPun
             Collider kol = GetComponentInChildren<Collider>();
             Vector3 posisi = kol != null ? kol.bounds.center : transform.position;
             Instantiate(vfxHancur, posisi, Quaternion.identity);
+        }
+
+        if (colliderDibukaSaatHancur != null)
+        {
+            foreach (Collider collider in colliderDibukaSaatHancur)
+            {
+                if (collider != null)
+                    collider.enabled = true;
+            }
         }
 
         saatHancur?.Invoke();

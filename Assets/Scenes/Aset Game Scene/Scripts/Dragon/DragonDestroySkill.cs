@@ -7,7 +7,7 @@ using UnityEngine;
 ///  - Tekan Q (tap): pukulan biasa ke objek 'Breakable' terdekat (seperti sebelumnya).
 ///  - TAHAN Q: mengisi tenaga (visual di semua client lewat status 'Destroy aktif'). Lepas = menghantam.
 ///  - Isi PENUH = HANTAMAN PENUH: gelombang kejut radius besar yang memecahkan SEMUA Breakable di sekitar
-///    (termasuk batu 'keras') dan memingsankan musuh ber-IBisaDistun. Tidak butuh target di depan.
+///    (termasuk batu 'keras') dan membuat musuh ber-IBisaDistun bereaksi. Tidak butuh target di depan.
 /// Cooldown dikenakan setelah menghantam; Hantaman Penuh punya cooldown lebih panjang.
 /// </summary>
 public class DragonDestroySkill : DragonSkillBase

@@ -2495,19 +2495,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 803062b3923e6904fa6c6ce5fe9663a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KumbangContoh
-  titikA: {fileID: 883710409}
-  titikB: {fileID: 1608675322}
-  kecepatanPatroli: 1.5
-  jarakToleransi: 0.1
-  radiusDeteksi: 1.97
-  radiusBerhentiChase: 9
-  kecepatanChase: 2.5
-  layerPlayer:
+  animator: {fileID: 0}
+  jarakDeteksi: 7
+  jarakLepasTarget: 10
+  kecepatanKejar: 2.5
+  jarakSerang: 1.1
+  cooldownSerang: 1.5
+  waktuLupaTarget: 1.5
+  tinggiMata: 0.6
+  layerPenglihatan:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 4294967295
+  kecepatanPatroli: 1.5
   kecepatanKabur: 3.5
-  marginKabur: 1.5
-  kecepatanRotasi: 10
+  tinggiPatroli: 3
+  lebarPatroli: 3
+  waypointPatroli:
+  - {fileID: 883710409}
+  - {fileID: 1608675322}
 --- !u!114 &640382902
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4036,7 +4041,7 @@ MonoBehaviour:
   kecepatanBuka: 2
   teksPrompt: {fileID: 0}
   levelSesudahBuka: 2
-  namaSceneSesudahBuka: Game Scene
+  namaSceneSesudahBuka: Stage2
   namaObjekHome: Home
 --- !u!23 &1080959804
 MeshRenderer:
@@ -7575,6 +7580,7 @@ GameObject:
   - component: {fileID: 2890755223477159191}
   - component: {fileID: 7117475779018149928}
   - component: {fileID: 3354061092278040230}
+  - component: {fileID: 7300120034462920703}
   m_Layer: 0
   m_Name: Home
   m_TagString: Untagged
@@ -7582,6 +7588,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!65 &7300120034462920703
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300120034462920702}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.4999998, y: 0.8419211, z: 2.0854723}
+  m_Center: {x: 0.000003836807, y: -0.17096254, z: -0.19577572}
 --- !u!4 &8472577270037575907
 Transform:
   m_ObjectHideFlags: 0

@@ -50,7 +50,13 @@ public class CheatGantiKarakter : MonoBehaviour
         KarakterPemain.Set(nama);
 
         string jalurPrefab = nama == "PlayerDragon" ? "PlayerPrefabs/PlayerDragon" : nama;
-        GameObject baru = PhotonNetwork.Instantiate(jalurPrefab, posisi, rotasi);
+        GameObject baru = PhotonNetwork.Instantiate(
+            jalurPrefab,
+            posisi,
+            rotasi,
+            0,
+            SpawnPemain.BuatDataInstansiasiPemain()
+        );
         PlayerController pemain = baru.GetComponent<PlayerController>();
         if (pemain == null)
         {

@@ -587,7 +587,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LimauSilkHandler
   tagTitikGantung: GrapplePoint
   jangkauanMaks: 10
-  radiusBidik: 0.25
+  radiusBidik: 0.5
   lapisBidik:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -688,8 +688,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 90d5192e328ce934f8863e7d465bed0b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LimauAura
-  radius: 6
-  radiusPengusir: 3
+  radius: 12
+  radiusPengusir: 6
 --- !u!114 &8050967217553189222
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -732,7 +732,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 61f1878973742c949a86784866a7a4b2, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LimauHud
   tampil: 1
   ukuran: 56

@@ -1,9 +1,14 @@
 using Photon.Pun;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class SpawnPemain : MonoBehaviour
 {
     private const string PrefabDragonPath = "PlayerPrefabs/PlayerDragon";
+    private const float TinggiPemainStage2 = 4.05f;
+    private const float PengaliKecepatanStage2 = 2f;
+    private const float RadiusColliderStage2 = 0.633f;
+    private const float PengaliLompatanStage2 = 2f;
 
     public Transform[] titikSpawn;
     public string namaPrefab = "Player";
@@ -26,11 +31,12 @@ public class SpawnPemain : MonoBehaviour
         string jalurPrefab = prefabKarakter == "Dragon" || prefabKarakter == "PlayerDragon"
             ? PrefabDragonPath
             : prefabKarakter;
-
         GameObject pemain = PhotonNetwork.Instantiate(
             jalurPrefab,
             spawn.position,
-            spawn.rotation
+            spawn.rotation,
+            0,
+            BuatDataInstansiasiPemain()
         );
 
         PlayerController playerController =
@@ -46,5 +52,18 @@ public class SpawnPemain : MonoBehaviour
         }
 
         playerController.AturTitikRespawn(spawn.position, spawn.rotation);
+    }
+
+    public static object[] BuatDataInstansiasiPemain()
+    {
+        return SceneManager.GetActiveScene().name == "Stage2"
+            ? new object[]
+            {
+                TinggiPemainStage2,
+                PengaliKecepatanStage2,
+                RadiusColliderStage2,
+                PengaliLompatanStage2
+            }
+            : null;
     }
 }
