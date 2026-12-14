@@ -20,7 +20,7 @@ public sealed class ScreenTransition : MonoBehaviour, IOnEventCallback
     [SerializeField] private Vector2 pusatIris = new Vector2(0.5f, 0.5f);
 
     [Header("Letterbox")]
-    [SerializeField] private List<string> sceneDenganIntro = new List<string> { "Stage1" };
+    [SerializeField] private List<string> sceneDenganIntro = new List<string> { "Stage1", "Stage3" };
     [SerializeField, Min(0.1f)] private float rasioLetterbox = 2.39f;
     [SerializeField, Min(0f)] private float durasiLetterboxMasuk = 1f;
     [SerializeField, Min(0f)] private float durasiLetterboxKeluar = 0.6f;

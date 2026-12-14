@@ -41,11 +41,15 @@ public abstract class EnemyAIBase : MonoBehaviourPunCallbacks, IPunObservable, I
         rb = GetComponent<Rigidbody>();
         posisiTargetFisika = transform.position;
         rotasiAwalLokal = transform.localRotation;
+        CharacterOutline.Terapkan(gameObject, WarnaOutline, LebarOutline);
         if (animator == null)
         {
             animator = GetComponentInChildren<Animator>(true);
         }
     }
+
+    protected virtual Color WarnaOutline => new Color(1f, 0.08f, 0.06f, 1f);
+    protected virtual float LebarOutline => 1.7f;
 
     protected virtual void FixedUpdate()
     {

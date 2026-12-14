@@ -498,7 +498,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48848485ed9fca14981f5861f922bcdc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObject
-  vfxHancur: {fileID: 0}
+  vfxHancur: {fileID: 919132149155446097, guid: eba7930054205e14ab38ee1f65ca06d3, type: 3}
   saatHancur:
     m_PersistentCalls:
       m_Calls: []
@@ -2036,6 +2036,7 @@ MonoBehaviour:
   visual:
     lebar: 12
     tinggi: 5
+  vfxAnginPrefab: {fileID: 919132149155446097, guid: d29fe9900fcfaa84b8f8342106765e1e, type: 3}
 --- !u!23 &436110353
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3590,7 +3591,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48848485ed9fca14981f5861f922bcdc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObject
-  vfxHancur: {fileID: 0}
+  vfxHancur: {fileID: 919132149155446097, guid: eba7930054205e14ab38ee1f65ca06d3, type: 3}
   saatHancur:
     m_PersistentCalls:
       m_Calls: []
@@ -5308,13 +5309,15 @@ MonoBehaviour:
   win: {fileID: 8300000, guid: 3ca4b16d97454ba43a8799d8c3537834, type: 3}
   bouncer: {fileID: 8300000, guid: feb0926a035406440b04eefdd8dd5a7a, type: 3}
   buttonTap: {fileID: 8300000, guid: 65fd0fe9b344c3e418841574596cdf86, type: 3}
-  checkpoint: {fileID: 0}
-  limauInflate: {fileID: 0}
-  limauSilk: {fileID: 0}
-  limauBioluminescence: {fileID: 0}
-  dragonSmash: {fileID: 0}
-  dragonSteelSkin: {fileID: 0}
-  dragonPush: {fileID: 0}
+  checkpoint: {fileID: 8300000, guid: ba50e8288db829647874832e4edb1504, type: 3}
+  limauInflate: {fileID: 8300000, guid: 4ec60739b6a6b6d439fe67c3bab79a88, type: 3}
+  limauSilk: {fileID: 8300000, guid: 2d50bb1bf3e5ab64095b510578fdcede, type: 3}
+  limauBioluminescence: {fileID: 8300000, guid: 2e82d1ce281682d4bb03ce0885cff860, type: 3}
+  dragonSmash: {fileID: 8300000, guid: 875018ea7794eb142b9861b62ecf3793, type: 3}
+  dragonSteelSkin: {fileID: 8300000, guid: 3798b0650097c75459aef96c95c7bdcd, type: 3}
+  dragonPush: {fileID: 8300000, guid: e2a9445396ce6cd4aaca1b59b2364b78, type: 3}
+  birdWarning: {fileID: 8300000, guid: a31fb087d5e534c44965c561715ae4cf, type: 3}
+  wind: {fileID: 8300000, guid: 2ad061ef8f734f14e8cc648f9a5c6782, type: 3}
 --- !u!4 &1503002387
 Transform:
   m_ObjectHideFlags: 0

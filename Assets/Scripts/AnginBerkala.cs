@@ -38,6 +38,9 @@ public class AnginBerkala : MonoBehaviour
     {
         [Min(0f)] public float lebar = 12f;
         [Min(0f)] public float tinggi = 5f;
+        [Min(0.01f)] public float ukuranPartikel = 0.16f;
+        [Min(0f)] public float lajuPartikel = 36f;
+        [Min(0.1f)] public float skalaVfxPrefab = 1f;
     }
 
     [Header("1. Jadwal Angin")]
@@ -51,6 +54,7 @@ public class AnginBerkala : MonoBehaviour
 
     [Header("4. Visual Angin")]
     [SerializeField] private PengaturanVisual visual = new PengaturanVisual();
+    [SerializeField] private GameObject vfxAnginPrefab;
 
     private PlayerController pemain;
     private CapsuleCollider kolPemain;
@@ -59,8 +63,11 @@ public class AnginBerkala : MonoBehaviour
 
     private bool sedangMendorong;
     private bool terlindung;
+    private bool anginSebelumnya;
 
     private ParticleSystem partikel;
+    private GameObject vfxAngin;
+    private ParticleSystem[] partikelVfxAngin = Array.Empty<ParticleSystem>();
     private readonly RaycastHit[] hits = new RaycastHit[8];
 
     private float Arah => kekuatan.arah >= 0f ? 1f : -1f;
@@ -80,7 +87,7 @@ public class AnginBerkala : MonoBehaviour
             "Angin Daun",
             transform,
             new Color(0.7f, 0.9f, 0.5f, 0.85f),
-            0.16f, 1f, 0f, 0f, 0f
+            visual.ukuranPartikel, 1f, 0f, 0f, 0f
         );
 
         ParticleSystem.MainModule utama = partikel.main;
@@ -107,6 +114,21 @@ public class AnginBerkala : MonoBehaviour
 
         vel.y = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
         vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+
+        if (vfxAnginPrefab != null)
+        {
+            vfxAngin = Instantiate(vfxAnginPrefab, transform);
+            vfxAngin.name = "VFX Wind";
+            vfxAngin.transform.localPosition = Vector3.zero;
+            vfxAngin.transform.localRotation = Quaternion.identity;
+            vfxAngin.transform.localScale *= visual.skalaVfxPrefab;
+            partikelVfxAngin = vfxAngin.GetComponentsInChildren<ParticleSystem>(true);
+            foreach (ParticleSystem system in partikelVfxAngin)
+                system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            vfxAngin.SetActive(false);
+            foreach (Collider collider in vfxAngin.GetComponentsInChildren<Collider>(true))
+                collider.enabled = false;
+        }
     }
 
     private float Fase()
@@ -139,15 +161,19 @@ public class AnginBerkala : MonoBehaviour
 
     private void Update()
     {
+        float fase = Fase();
+        bool berhembus = fase >= jadwal.interval;
+        if (berhembus && !anginSebelumnya && GameAudio.Instance != null)
+            GameAudio.Instance.PlayWind();
+        anginSebelumnya = berhembus;
+
+        AturVfxAngin(berhembus);
+
         if (pemain == null)
         {
             FabrikEfek.AturLaju(partikel, 0f);
             return;
         }
-
-        float fase = Fase();
-
-        bool berhembus = fase >= jadwal.interval;
 
         bool peringatan =
             !berhembus &&
@@ -168,7 +194,9 @@ public class AnginBerkala : MonoBehaviour
             posisiPemain.z
         );
 
-        float laju = berhembus ? 36f : (peringatan ? 6f : 0f);
+        float laju = berhembus
+            ? visual.lajuPartikel
+            : (peringatan ? visual.lajuPartikel / 6f : 0f);
 
         FabrikEfek.AturLaju(
             partikel,
@@ -306,6 +334,25 @@ public class AnginBerkala : MonoBehaviour
     {
         if (pemain != null)
             pemain.DorongLuarX = 0f;
+    }
+
+    private void AturVfxAngin(bool aktif)
+    {
+        if (vfxAngin == null || vfxAngin.activeSelf == aktif)
+            return;
+
+        if (aktif)
+        {
+            vfxAngin.SetActive(true);
+            foreach (ParticleSystem system in partikelVfxAngin)
+                system.Play(true);
+        }
+        else
+        {
+            foreach (ParticleSystem system in partikelVfxAngin)
+                system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            vfxAngin.SetActive(false);
+        }
     }
 
     private void OnTriggerEnter(Collider other)

@@ -23,6 +23,7 @@ public class DragonSkillVisuals : MonoBehaviour
 
     [Header("Efek (opsional)")]
     [SerializeField] private ParticleSystem vfxPukul;
+    [SerializeField] private GameObject vfxPukulPrefab;
     [SerializeField] private GameObject auraSteel;
     [SerializeField] private bool buatVfxRinganOtomatis = true;
 
@@ -51,7 +52,7 @@ public class DragonSkillVisuals : MonoBehaviour
 
         if (auraSteel != null) auraSteel.SetActive(false);
 
-        if (vfxPukul == null && buatVfxRinganOtomatis)
+        if (vfxPukul == null && vfxPukulPrefab == null && buatVfxRinganOtomatis)
             vfxPukulDefault = BuatVfxPukulRingan();
     }
 
@@ -102,6 +103,24 @@ public class DragonSkillVisuals : MonoBehaviour
     {
         if (GameAudio.Instance != null)
             GameAudio.Instance.PlayDragonSmash();
+
+        if (vfxPukulPrefab != null)
+        {
+            GameObject efek = Instantiate(vfxPukulPrefab, titik, Quaternion.identity);
+            ParticleSystem[] partikel = efek.GetComponentsInChildren<ParticleSystem>(true);
+            float durasiEfek = 0f;
+            foreach (ParticleSystem sistem in partikel)
+            {
+                sistem.Play(true);
+                ParticleSystem.MainModule utama = sistem.main;
+                durasiEfek = Mathf.Max(
+                    durasiEfek,
+                    utama.duration + utama.startLifetime.constantMax);
+            }
+
+            Destroy(efek, durasiEfek > 0f ? durasiEfek : 4f);
+            return;
+        }
 
         ParticleSystem vfx = vfxPukul != null ? vfxPukul : vfxPukulDefault;
         if (vfx != null)

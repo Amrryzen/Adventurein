@@ -69,6 +69,15 @@ public class BiomeProgression : MonoBehaviourPunCallbacks
         photonView.RPC(nameof(RPC_MintaLevel), RpcTarget.MasterClient, level);
     }
 
+    public void HapusProgressionTersimpanUntukPermainanBaru()
+    {
+        if (!PhotonNetwork.InRoom || !PhotonNetwork.IsMasterClient)
+            return;
+
+        if (!PhotonNetwork.RemoveBufferedRPCs(photonView.ViewID, nameof(RPC_SetLevel)))
+            Debug.LogError("Gagal menghapus progres bioma tersimpan untuk permainan baru.", this);
+    }
+
     [PunRPC]
     private void RPC_MintaLevel(int level, PhotonMessageInfo info)
     {

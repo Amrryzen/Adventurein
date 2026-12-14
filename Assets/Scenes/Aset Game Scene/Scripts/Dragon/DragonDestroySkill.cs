@@ -97,15 +97,23 @@ public class DragonDestroySkill : DragonSkillBase
             }
         }
 
-        if (!penuh && !adaTarget)
+        float arahPukulan = Masukan.Horizontal;
+        if (Mathf.Abs(arahPukulan) < 0.001f)
         {
-            DragonDebug.Log("Destroy ditolak: tidak ada objek 'Breakable' dalam jangkauan");
-            return;
+            PlayerController pemain = GetComponent<PlayerController>();
+            arahPukulan = pemain != null ? pemain.ArahHadap : 1f;
         }
 
         Vector3 titik = adaTarget
             ? kol.bounds.ClosestPoint(Fisik.Pusat)
-            : Fisik.Pusat + Vector3.right * (Masukan.Horizontal * 0.8f);
+            : Fisik.Pusat + Vector3.right * (arahPukulan * 0.8f);
+
+        if (!penuh && !adaTarget)
+        {
+            DragonDebug.Log("Destroy ditolak: tidak ada objek 'Breakable' dalam jangkauan");
+            Jaringan.KirimPukulan(titik, tenaga);
+            return;
+        }
 
         // Batu keras + charge belum penuh: kena tapi tidak pecah (umpan balik, cooldown singkat).
         if (!penuh && !target.BisaDihancurkan(tenaga))

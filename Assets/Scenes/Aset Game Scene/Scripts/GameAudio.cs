@@ -39,6 +39,8 @@ public class GameAudio : MonoBehaviour
     [SerializeField] private AudioClip dragonSmash;
     [SerializeField] private AudioClip dragonSteelSkin;
     [SerializeField] private AudioClip dragonPush;
+    [SerializeField] private AudioClip birdWarning;
+    [SerializeField] private AudioClip wind;
 
     private readonly List<Button> buttons = new();
     private AudioSource musicSource;
@@ -225,6 +227,8 @@ public class GameAudio : MonoBehaviour
     public void PlayDragonSmash() => PlayEffect(dragonSmash);
     public void PlayDragonSteelSkin() => PlayEffect(dragonSteelSkin);
     public void PlayDragonPush() => PlayEffect(dragonPush);
+    public void PlayBirdWarning() => PlayEffect(birdWarning);
+    public void PlayWind() => PlayEffect(wind);
 
     private void PlayButtonTap() => PlayEffect(buttonTap);
 

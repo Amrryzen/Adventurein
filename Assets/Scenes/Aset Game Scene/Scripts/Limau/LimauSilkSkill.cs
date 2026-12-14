@@ -2,10 +2,9 @@ using UnityEngine;
 
 /// <summary>
 /// LEVEL 3 - GRAPPLING SILK.
-/// Tekan C untuk menembak sutra ke arah bidik. Tahan klik kanan untuk membidik dengan mouse.
-///  - Mengenai objek bertag "GrapplePoint": Limau otomatis ditarik ke titik tersebut.
-///  - Mengenai teman (komponen TargetSutra): teman DITARIK ke Limau (fisikanya dijalankan
-///    di client teman, dipicu lewat RPC).
+/// Tekan C untuk menembak sutra ke GrapplePoint aktif terdekat.
+/// Silk hanya memilih Transform yang bertag GrapplePoint.
+/// Limau otomatis ditarik ke titik tersebut.
 /// Tekan C lagi atau Lompat untuk melepas.
 /// </summary>
 public class LimauSilkSkill : LimauSkillBase
@@ -63,13 +62,8 @@ public class LimauSilkSkill : LimauSkillBase
 
         if (!Masukan.DitekanGrapplingSilk || Time.time < cooldownSelesai) return;
 
-        Vector2 arah = Masukan.HitungArahBidik(Sutra.AsalSutra);
-        if (!Sutra.TryBidik(arah, out LimauSilkHandler.HasilBidik hasil))
-        {
-            cooldownSelesai = Time.time + cooldownTembak;
-            Debug.Log("[Limau] Sutra meleset: tidak ada titik gantung/teman di arah bidik.", this);
+        if (!Sutra.TryPilihTitik(out LimauSilkHandler.HasilBidik hasil))
             return;
-        }
 
         Pasang(hasil);
     }

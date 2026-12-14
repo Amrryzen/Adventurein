@@ -36,6 +36,11 @@ public class SemutEnemyAI : EnemyAIBase
         get { return sudahDikalahkan; }
     }
 
+    protected override Color WarnaOutline =>
+        agresif ? new Color(1f, 0.08f, 0.06f, 1f) : new Color(0.12f, 0.9f, 1f, 1f);
+
+    protected override float LebarOutline => agresif ? 1.7f : 1f;
+
     protected override void OnAIStarted()
     {
         batasKiri = PosisiAwal.x - jarakPatroli;

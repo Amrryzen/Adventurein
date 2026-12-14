@@ -42,6 +42,7 @@ public class CheatGantiKarakter : MonoBehaviour
             return;
         }
 
+        Physics.SyncTransforms();
         Vector3 posisi = lama.transform.position;
         Quaternion rotasi = lama.transform.rotation;
         float kakiLamaY = colliderLama.bounds.min.y;
@@ -73,9 +74,11 @@ public class CheatGantiKarakter : MonoBehaviour
             return;
         }
 
+        Physics.SyncTransforms();
         float koreksiY = kakiLamaY - colliderBaru.bounds.min.y;
         Vector3 posisiBaru = baru.transform.position + Vector3.up * koreksiY;
         badanBaru.position = posisiBaru;
+        Physics.SyncTransforms();
 
         // Titik respawn = titik spawn asli (sama seperti SpawnPemain), bukan tempat cheat dipakai.
         Transform titik = CariTitikRespawn();

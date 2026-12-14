@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// LAYER 2b - PHYSICS (BIDIK & TARIKAN SUTRA).
-/// Raycast bidik dan tarikan Limau menuju titik hanya dijalankan oleh owner.
+/// LAYER 2b - PHYSICS (PILIHAN TARGET & TARIKAN SUTRA).
+/// Pemilihan GrapplePoint dan tarikan Limau menuju titik hanya dijalankan oleh owner.
 /// </summary>
 [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider), typeof(PlayerController))]
 public class LimauSilkHandler : MonoBehaviour
@@ -10,17 +10,12 @@ public class LimauSilkHandler : MonoBehaviour
     public struct HasilBidik
     {
         public Vector3 titik;       // titik tambat di dunia
-        public TargetSutra teman;   // null = titik gantung statis, non-null = teman yang ditarik
-        public TargetSutra jangkar; // non-null = Dragon Steel Skin yang jadi titik tarikan statis
+        public TargetSutra teman;   // null untuk target GrapplePoint
+        public TargetSutra jangkar; // dipertahankan untuk konsumen hasil bidik yang sudah ada
     }
 
-    [Header("Bidik")]
+    [Header("Target GrapplePoint")]
     [SerializeField] private string tagTitikGantung = "GrapplePoint";
-    [Tooltip("Radius/jarak maksimum penggunaan Silk dari Limau ke target.")]
-    [Min(0.1f)]
-    [SerializeField] private float jangkauanMaks = 5.5f;
-    [SerializeField] private float radiusBidik = 0.25f;
-    [SerializeField] private LayerMask lapisBidik = ~0;
     [SerializeField] private Transform asalSutra;
     [Tooltip("Posisi lokal asal sutra (kira-kira tangan/dada).")]
     [SerializeField] private Vector3 offsetTangan = new Vector3(0f, 0.5f, 0f);
@@ -29,7 +24,6 @@ public class LimauSilkHandler : MonoBehaviour
     private PlayerController pemain;
     private bool sedangDitarikKeTitik;
     private Vector3 tujuanTarikan;
-    private readonly RaycastHit[] hits = new RaycastHit[16];
 
     public Vector3 AsalSutra => asalSutra != null
         ? asalSutra.position
@@ -53,72 +47,34 @@ public class LimauSilkHandler : MonoBehaviour
         }
     }
 
-    /// <summary>Cari titik gantung atau teman di arah bidik. Geometri lain di depannya memblokir sutra.</summary>
-    public bool TryBidik(Vector2 arah, out HasilBidik hasil)
+    /// <summary>Pilih GrapplePoint aktif terdekat tanpa batas jarak atau line-of-sight.</summary>
+    public bool TryPilihTitik(out HasilBidik hasil)
     {
         hasil = default;
 
         Vector3 asal = AsalSutra;
-        Vector3 dir = new Vector3(arah.x, arah.y, 0f);
-        if (dir.sqrMagnitude < 0.0001f) return false;
-        dir.Normalize();
+        Transform[] titikGrapple = FindObjectsByType<Transform>(FindObjectsSortMode.None);
+        float jarakTerdekat = float.MaxValue;
+        Vector3 titikTerdekat = default;
 
-        int jumlah = Physics.SphereCastNonAlloc(
-            asal, radiusBidik, dir, hits, jangkauanMaks, lapisBidik, QueryTriggerInteraction.Collide);
-
-        float terdekat = float.MaxValue;
-        int terbaik = -1;
-
-        for (int i = 0; i < jumlah; i++)
+        foreach (Transform titik in titikGrapple)
         {
-            Collider c = hits[i].collider;
-            if (c.transform.IsChildOf(transform)) continue;
+            if (titik.IsChildOf(transform) || !titik.CompareTag(tagTitikGantung))
+                continue;
 
-            bool sasaran = PunyaTitikGantung(c) || c.GetComponentInParent<TargetSutra>() != null;
-            if (c.isTrigger && !sasaran) continue; // trigger biasa tidak memblokir sutra
+            Vector3 posisiTitik = titik.position;
+            posisiTitik.z = transform.position.z;
+            float jarak = (posisiTitik - asal).sqrMagnitude;
+            if (jarak >= jarakTerdekat) continue;
 
-            if (hits[i].distance < terdekat)
-            {
-                terdekat = hits[i].distance;
-                terbaik = i;
-            }
+            jarakTerdekat = jarak;
+            titikTerdekat = posisiTitik;
         }
 
-        if (terbaik < 0) return false;
+        if (jarakTerdekat == float.MaxValue) return false;
 
-        Collider kena = hits[terbaik].collider;
-
-        TargetSutra teman = kena.GetComponentInParent<TargetSutra>();
-        if (teman != null)
-        {
-            hasil.titik = teman.TitikTambat.position;
-
-            if (teman.SedangKokoh)
-            {
-                // Teman sedang Steel Skin (tak bisa ditarik) -> jadikan jangkar untuk berayun.
-                hasil.jangkar = teman;
-                hasil.titik.z = transform.position.z;
-            }
-            else
-            {
-                hasil.teman = teman;
-            }
-
-            return true;
-        }
-
-        if (!PunyaTitikGantung(kena)) return false; // terhalang geometri biasa
-
-        Vector3 titik = hits[terbaik].distance > 0f ? hits[terbaik].point : kena.bounds.ClosestPoint(asal);
-        titik.z = transform.position.z; // side-scroller: jaga di bidang yang sama
-        hasil.titik = titik;
+        hasil.titik = titikTerdekat;
         return true;
-    }
-
-    private bool PunyaTitikGantung(Collider c)
-    {
-        if (c.CompareTag(tagTitikGantung)) return true;
-        return c.attachedRigidbody != null && c.attachedRigidbody.CompareTag(tagTitikGantung);
     }
 
     public void MulaiTarikanKeTitik(Vector3 titik)

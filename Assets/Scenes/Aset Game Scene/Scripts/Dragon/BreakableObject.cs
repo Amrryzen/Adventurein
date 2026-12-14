@@ -100,7 +100,9 @@ public class BreakableObject : MonoBehaviourPun
         {
             Collider kol = GetComponentInChildren<Collider>();
             Vector3 posisi = kol != null ? kol.bounds.center : transform.position;
-            Instantiate(vfxHancur, posisi, Quaternion.identity);
+            GameObject efek = Instantiate(vfxHancur, posisi, Quaternion.identity);
+            if (efek.GetComponentInChildren<ParticleSystem>() == null)
+                Destroy(efek, 4f);
         }
 
         if (colliderDibukaSaatHancur != null)

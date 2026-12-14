@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider))]
 public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiateMagicCallback
 {
+    internal const string DataSkalaPemain = "scale";
     private const string NamaCheckpoint = "pohon cp.002";
     private const float SkalaDuniaNama = 0.1f;
     private const float JarakNamaDariPemain = 0.3f;
@@ -90,6 +91,24 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
         if (data == null || data.Length == 0)
             return;
 
+        if (data[0] is string tipeData && tipeData == DataSkalaPemain)
+        {
+            if (data.Length != 4 ||
+                !(data[1] is float skalaPemain) ||
+                skalaPemain <= 0f ||
+                !(data[2] is float kecepatanStage) ||
+                kecepatanStage <= 0f ||
+                !(data[3] is float lompatanStage) ||
+                lompatanStage <= 0f)
+            {
+                Debug.LogError("Data skala atau kecepatan Stage 3 tidak valid.", this);
+                return;
+            }
+
+            TerapkanSkalaStage(skalaPemain, kecepatanStage, lompatanStage);
+            return;
+        }
+
         if (data.Length < 2 ||
             !(data[0] is float tinggiTarget) ||
             tinggiTarget <= 0f ||
@@ -145,6 +164,33 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
         SamakanUkuranVisual(tinggiTarget);
     }
 
+    private void TerapkanSkalaStage(
+        float skalaPemain,
+        float pengaliKecepatan,
+        float pengaliLompatan)
+    {
+        LimauPhysicsHandler limau = GetComponent<LimauPhysicsHandler>();
+        if (limau == null)
+        {
+            transform.localScale *= skalaPemain;
+        }
+        else
+        {
+            if (model == null)
+            {
+                Debug.LogError("Referensi model Limau tidak ditemukan untuk skala Stage 3.", this);
+                return;
+            }
+
+            model.localPosition *= skalaPemain;
+            model.localScale *= skalaPemain;
+            limau.AturUkuranDasar(model.localScale, skalaPemain);
+        }
+
+        pengaliKecepatanStage = pengaliKecepatan;
+        pengaliLompatanStage = pengaliLompatan;
+    }
+
     private void SamakanUkuranVisual(float ukuranTarget)
     {
         LimauPhysicsHandler limau = GetComponent<LimauPhysicsHandler>();
@@ -173,10 +219,11 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
             return;
         }
 
-        model.localScale *= ukuranTarget / ukuranSaatIni;
+        float pengaliUkuran = ukuranTarget / ukuranSaatIni;
+        model.localScale *= pengaliUkuran;
 
         if (limau != null)
-            limau.AturUkuranDasar(model.localScale);
+            limau.AturUkuranDasar(model.localScale, pengaliUkuran, true);
     }
 
     private void Awake()
@@ -184,6 +231,10 @@ public class PlayerController : MonoBehaviourPun, IPunObservable, IPunInstantiat
         rb = GetComponent<Rigidbody>();
         col = GetComponent<CapsuleCollider>();
         renderersModel = model != null ? model.GetComponentsInChildren<Renderer>(true) : null;
+        CharacterOutline.Terapkan(
+            model != null ? model.gameObject : gameObject,
+            new Color(0.12f, 0.9f, 1f, 1f),
+            1f);
         hJumpStart = Animator.StringToHash(triggerJumpStart);
         if (animator != null)
         {

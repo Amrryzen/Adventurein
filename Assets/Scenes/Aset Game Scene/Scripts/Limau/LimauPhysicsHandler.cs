@@ -41,8 +41,23 @@ public class LimauPhysicsHandler : MonoBehaviour
     public bool SudahMengembang =>
         faktorTarget > 1f && faktor >= 1f + (faktorMaks - 1f) * ambangSiap;
 
-    public void AturUkuranDasar(Vector3 skalaModel)
+    public void AturUkuranDasar(
+        Vector3 skalaModel,
+        float pengaliUkuranFisika,
+        bool pertahankanTitikPijakan = false)
     {
+        float radiusSebelum = kapsul.radius;
+        float tinggiSebelum = kapsul.height;
+        kapsul.radius *= pengaliUkuranFisika;
+        kapsul.height *= pengaliUkuranFisika;
+        Vector3 center = kapsul.center * pengaliUkuranFisika;
+        if (pertahankanTitikPijakan)
+        {
+            center.y = kapsul.direction == 1
+                ? kapsul.center.y + (kapsul.height - tinggiSebelum) * 0.5f
+                : kapsul.center.y + kapsul.radius - radiusSebelum;
+        }
+        kapsul.center = center;
         radiusAsal = kapsul.radius;
         tinggiAsal = kapsul.height;
         centerAsal = kapsul.center;

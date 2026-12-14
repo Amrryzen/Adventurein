@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using Photon.Pun;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class DoorController : MonoBehaviourPun
+public class DoorController : MonoBehaviourPunCallbacks
 {
     [Header("Door")]
     [SerializeField] private Transform modelPintu;
@@ -20,6 +21,7 @@ public class DoorController : MonoBehaviourPun
 
     private bool playerDiArea;
     private bool pintuTerbuka;
+    private bool kemenanganFinal;
     private PlayerKeyState playerSaatIni;
     private Vector3 posisiAwal;
     private bool pindahSceneSudahDiminta;
@@ -32,6 +34,9 @@ public class DoorController : MonoBehaviourPun
     private float cekHomeBerikutnya;
     private bool homeTidakDitemukan;
     private bool sudahMeminta;
+    private readonly HashSet<int> persetujuanMainLagi = new HashSet<int>();
+    private bool permintaanMainLagiAktif;
+    private string sceneMainLagiDiminta;
 
     public bool PintuTerbuka => pintuTerbuka;
     public bool PunyaSceneTujuan => !string.IsNullOrEmpty(namaSceneSesudahBuka);
@@ -60,7 +65,7 @@ public class DoorController : MonoBehaviourPun
             );
         }
 
-        if (pintuTerbuka)
+        if (pintuTerbuka && !kemenanganFinal)
             CekSentuhanHome();
 
         if (!playerDiArea || pintuTerbuka) return;
@@ -139,6 +144,7 @@ public class DoorController : MonoBehaviourPun
     {
         if (pintuTerbuka) return;
         pintuTerbuka = true;
+        kemenanganFinal = SceneManager.GetActiveScene().name == "Stage3";
 
         MulaiCutsceneKamera();
 
@@ -147,10 +153,22 @@ public class DoorController : MonoBehaviourPun
 
         if (teksPrompt != null) teksPrompt.gameObject.SetActive(false);
 
-        if (PanelMenang.Instance != null)
+        if (kemenanganFinal)
+        {
+            PanelMenang panelMenang = PanelMenang.Instance;
+            if (panelMenang != null)
+                panelMenang.Tampil(this);
+            else
+                Debug.LogError("PanelMenang component is missing from the Stage 3 Canvas.", this);
+        }
+        else if (PanelMenang.Instance != null)
+        {
             PanelMenang.Instance.Tampil();
+        }
         else if (!PunyaSceneTujuan)
+        {
             Debug.LogError("PanelMenang belum dipasang di scene.");
+        }
 
         // Hapus kunci dari tangan/anchor player
         PhotonView playerView = PhotonView.Find(playerViewID);
@@ -174,7 +192,7 @@ public class DoorController : MonoBehaviourPun
                 progresi.MintaGantiLevel(levelSesudahBuka);
         }
 
-        // Pindah scene TIDAK otomatis lagi. Dipicu CekSentuhanHome() saat player menyentuh Home.
+        // Scene final memakai tombol kemenangan; stage lain tetap memakai Home seperti sebelumnya.
     }
 
     private void MulaiCutsceneKamera()
@@ -262,8 +280,195 @@ public class DoorController : MonoBehaviourPun
         if (!PhotonNetwork.IsMasterClient) return;
         if (!pintuTerbuka || pindahSceneSudahDiminta || !PunyaSceneTujuan) return;
 
+        MulaiPindahScene(namaSceneSesudahBuka);
+    }
+
+    public bool MintaPindahSceneDariPanelMenang(string namaScene)
+    {
+        if (!pintuTerbuka || pindahSceneSudahDiminta)
+            return false;
+
+        if (!ScenePanelMenangDiizinkan(namaScene))
+        {
+            Debug.LogError($"Scene '{namaScene}' is not a valid victory-panel destination.", this);
+            return false;
+        }
+
+        if (PhotonNetwork.InRoom && !PhotonNetwork.IsMasterClient)
+            photonView.RPC(nameof(RPC_MintaPindahSceneMenang), RpcTarget.MasterClient, namaScene);
+        else if (PhotonNetwork.InRoom)
+            DaftarkanPersetujuanMainLagi(PhotonNetwork.LocalPlayer.ActorNumber, namaScene);
+        else
+            MulaiPindahScene(namaScene);
+
+        return true;
+    }
+
+    [PunRPC]
+    private void RPC_MintaPindahSceneMenang(string namaScene, PhotonMessageInfo info)
+    {
+        if (!PhotonNetwork.IsMasterClient ||
+            info.Sender == null ||
+            !pintuTerbuka ||
+            pindahSceneSudahDiminta)
+        {
+            return;
+        }
+
+        if (!ScenePanelMenangDiizinkan(namaScene))
+        {
+            Debug.LogError($"Rejected invalid victory-panel destination '{namaScene}'.", this);
+            return;
+        }
+
+        DaftarkanPersetujuanMainLagi(info.Sender.ActorNumber, namaScene);
+    }
+
+    public void MintaBatalkanMainLagi()
+    {
+        if (!PhotonNetwork.InRoom)
+        {
+            PanelMenang.Instance?.BatalkanPersetujuanMainLagi();
+            return;
+        }
+
+        if (PhotonNetwork.IsMasterClient)
+            BatalkanPersetujuanMainLagi();
+        else
+            photonView.RPC(nameof(RPC_MintaBatalkanMainLagi), RpcTarget.MasterClient);
+    }
+
+    [PunRPC]
+    private void RPC_MintaBatalkanMainLagi(PhotonMessageInfo info)
+    {
+        if (!PhotonNetwork.IsMasterClient || info.Sender == null || pindahSceneSudahDiminta)
+            return;
+
+        BatalkanPersetujuanMainLagi();
+    }
+
+    private void DaftarkanPersetujuanMainLagi(int actorNumber, string namaScene)
+    {
+        if (!PhotonNetwork.IsMasterClient || !ScenePanelMenangDiizinkan(namaScene))
+            return;
+
+        if (!permintaanMainLagiAktif)
+        {
+            permintaanMainLagiAktif = true;
+            sceneMainLagiDiminta = namaScene;
+            persetujuanMainLagi.Clear();
+        }
+        else if (sceneMainLagiDiminta != namaScene)
+        {
+            return;
+        }
+
+        persetujuanMainLagi.Add(actorNumber);
+        string namaPemain = string.Empty;
+        foreach (Photon.Realtime.Player pemain in PhotonNetwork.PlayerList)
+        {
+            if (pemain.ActorNumber != actorNumber) continue;
+            namaPemain = pemain.NickName;
+            break;
+        }
+
+        SinkronkanPersetujuanMainLagi(actorNumber, namaPemain);
+    }
+
+    private void SinkronkanPersetujuanMainLagi(int actorTerakhir, string namaPemain)
+    {
+        Photon.Realtime.Player[] pemain = PhotonNetwork.PlayerList;
+        int jumlahSetuju = 0;
+        foreach (Photon.Realtime.Player pemainRoom in pemain)
+        {
+            if (persetujuanMainLagi.Contains(pemainRoom.ActorNumber))
+                jumlahSetuju++;
+        }
+
+        photonView.RPC(
+            nameof(RPC_PerbaruiPersetujuanMainLagi),
+            RpcTarget.All,
+            actorTerakhir,
+            namaPemain,
+            jumlahSetuju,
+            pemain.Length);
+
+        if (pemain.Length > 0 && jumlahSetuju == pemain.Length)
+            MulaiPindahScene(sceneMainLagiDiminta);
+    }
+
+    [PunRPC]
+    private void RPC_PerbaruiPersetujuanMainLagi(
+        int actorTerakhir,
+        string namaPemain,
+        int jumlahSetuju,
+        int jumlahPemain,
+        PhotonMessageInfo info)
+    {
+        if (PhotonNetwork.InRoom && (info.Sender == null || !info.Sender.IsMasterClient))
+            return;
+
+        permintaanMainLagiAktif = true;
+        PanelMenang.Instance?.TampilkanStatusPersetujuanMainLagi(
+            actorTerakhir,
+            namaPemain,
+            jumlahSetuju,
+            jumlahPemain);
+    }
+
+    private void BatalkanPersetujuanMainLagi()
+    {
+        if (!PhotonNetwork.IsMasterClient)
+            return;
+
+        permintaanMainLagiAktif = false;
+        sceneMainLagiDiminta = null;
+        persetujuanMainLagi.Clear();
+        photonView.RPC(nameof(RPC_PersetujuanMainLagiDibatalkan), RpcTarget.All);
+    }
+
+    [PunRPC]
+    private void RPC_PersetujuanMainLagiDibatalkan(PhotonMessageInfo info)
+    {
+        if (PhotonNetwork.InRoom && (info.Sender == null || !info.Sender.IsMasterClient))
+            return;
+
+        permintaanMainLagiAktif = false;
+        sceneMainLagiDiminta = null;
+        persetujuanMainLagi.Clear();
+        PanelMenang.Instance?.BatalkanPersetujuanMainLagi();
+    }
+
+    public override void OnPlayerLeftRoom(Photon.Realtime.Player pemainKeluar)
+    {
+        base.OnPlayerLeftRoom(pemainKeluar);
+        if (!PhotonNetwork.IsMasterClient || !permintaanMainLagiAktif || pindahSceneSudahDiminta)
+            return;
+
+        persetujuanMainLagi.Remove(pemainKeluar.ActorNumber);
+        SinkronkanPersetujuanMainLagi(-1, string.Empty);
+    }
+
+    public override void OnMasterClientSwitched(Photon.Realtime.Player masterBaru)
+    {
+        base.OnMasterClientSwitched(masterBaru);
+        if (!PhotonNetwork.IsMasterClient || !permintaanMainLagiAktif || pindahSceneSudahDiminta)
+            return;
+
+        BatalkanPersetujuanMainLagi();
+    }
+
+    private static bool ScenePanelMenangDiizinkan(string namaScene)
+    {
+        return (namaScene == "Stage1" || namaScene == "Lobby Scene") &&
+               Application.CanStreamedLevelBeLoaded(namaScene);
+    }
+
+    private void MulaiPindahScene(string namaScene)
+    {
         pindahSceneSudahDiminta = true;
-        // Dengan AutomaticallySyncScene = true, semua client ikut pindah.
-        ScreenTransition.LoadScene(namaSceneSesudahBuka);
+        if (namaScene == "Stage1" && BiomeProgression.Instance != null)
+            BiomeProgression.Instance.HapusProgressionTersimpanUntukPermainanBaru();
+        ScreenTransition.LoadScene(namaScene);
     }
 }

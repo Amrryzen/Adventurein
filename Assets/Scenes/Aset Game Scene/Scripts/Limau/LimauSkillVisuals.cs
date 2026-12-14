@@ -25,6 +25,7 @@ public class LimauSkillVisuals : MonoBehaviour
     [Tooltip("Kecepatan benang 'meluncur' keluar (unit/detik).")]
     [SerializeField] private float kecepatanTembak = 40f;
     [SerializeField] private ParticleSystem vfxSilk;
+    [SerializeField] private GameObject vfxSilkPrefab;
     [SerializeField] private Color warnaSilk = new Color(0.35f, 0.9f, 1f, 1f);
     [SerializeField, Min(0f)] private float jumlahPartikelSilk = 18f;
 
@@ -39,6 +40,7 @@ public class LimauSkillVisuals : MonoBehaviour
     private Transform targetIkut;
     private float panjangTampil;
     private float intensitasTarget;
+    private GameObject vfxSilkAsset;
 
     private void Awake()
     {
@@ -74,8 +76,17 @@ public class LimauSkillVisuals : MonoBehaviour
             }
         }
 
-        if (vfxSilk == null)
+        if (vfxSilk == null && vfxSilkPrefab == null)
             vfxSilk = BuatVfxSilk();
+
+        if (vfxSilkPrefab != null)
+        {
+            vfxSilkAsset = Instantiate(vfxSilkPrefab, transform);
+            vfxSilkAsset.name = "VFX Silk Export";
+            vfxSilkAsset.SetActive(false);
+            foreach (Collider collider in vfxSilkAsset.GetComponentsInChildren<Collider>(true))
+                collider.enabled = false;
+        }
 
         if (vfxSilk != null)
         {
@@ -97,6 +108,7 @@ public class LimauSkillVisuals : MonoBehaviour
         jaringan.SkillAktifBerubah += SaatSkillAktif;
         jaringan.SutraTerpasang += SaatSutraTerpasang;
         jaringan.SutraLepas += SaatSutraLepas;
+        jaringan.SutraMeleset += SaatSutraMeleset;
         jaringan.InflateBounce += SaatInflateBounce;
     }
 
@@ -106,6 +118,7 @@ public class LimauSkillVisuals : MonoBehaviour
         jaringan.SkillAktifBerubah -= SaatSkillAktif;
         jaringan.SutraTerpasang -= SaatSutraTerpasang;
         jaringan.SutraLepas -= SaatSutraLepas;
+        jaringan.SutraMeleset -= SaatSutraMeleset;
         jaringan.InflateBounce -= SaatInflateBounce;
     }
 
@@ -150,6 +163,7 @@ public class LimauSkillVisuals : MonoBehaviour
 
         if (garis != null) garis.enabled = true;
         AturPartikelSilk(true);
+        PutarVfxSilkAsset(titik);
     }
 
     private void SaatSutraLepas()
@@ -159,6 +173,26 @@ public class LimauSkillVisuals : MonoBehaviour
 
         if (garis != null) garis.enabled = false;
         AturPartikelSilk(false);
+        HentikanVfxSilkAsset();
+    }
+
+    private void SaatSutraMeleset(Vector3 asal)
+    {
+        if (vfxSilkPrefab == null) return;
+
+        GameObject efek = Instantiate(vfxSilkPrefab, asal, Quaternion.identity);
+        ParticleSystem[] partikel = efek.GetComponentsInChildren<ParticleSystem>(true);
+        float durasiEfek = 0f;
+        foreach (ParticleSystem sistem in partikel)
+        {
+            sistem.Play(true);
+            ParticleSystem.MainModule utama = sistem.main;
+            durasiEfek = Mathf.Max(
+                durasiEfek,
+                utama.duration + utama.startLifetime.constantMax);
+        }
+
+        Destroy(efek, durasiEfek > 0f ? durasiEfek : 4f);
     }
 
     private void SaatInflateBounce()
@@ -193,6 +227,13 @@ public class LimauSkillVisuals : MonoBehaviour
 
         if (vfxSilk != null)
             vfxSilk.transform.position = ujung;
+
+        if (vfxSilkAsset != null)
+        {
+            vfxSilkAsset.transform.position = ujung;
+            if (selisih.sqrMagnitude > 0.001f)
+                vfxSilkAsset.transform.rotation = Quaternion.LookRotation(Vector3.forward, selisih.normalized);
+        }
     }
 
     private void AturPartikelSilk(bool aktif)
@@ -211,6 +252,32 @@ public class LimauSkillVisuals : MonoBehaviour
             emission.enabled = false;
             vfxSilk.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
+    }
+
+    private void PutarVfxSilkAsset(Vector3 titik)
+    {
+        if (vfxSilkAsset == null) return;
+
+        vfxSilkAsset.transform.position = titik;
+        Vector3 arah = titik - (sutra != null ? sutra.AsalSutra : transform.position);
+        if (arah.sqrMagnitude > 0.001f)
+            vfxSilkAsset.transform.rotation = Quaternion.LookRotation(Vector3.forward, arah.normalized);
+
+        vfxSilkAsset.SetActive(true);
+        foreach (ParticleSystem sistem in vfxSilkAsset.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            sistem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            sistem.Play(true);
+        }
+    }
+
+    private void HentikanVfxSilkAsset()
+    {
+        if (vfxSilkAsset == null) return;
+
+        foreach (ParticleSystem sistem in vfxSilkAsset.GetComponentsInChildren<ParticleSystem>(true))
+            sistem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        vfxSilkAsset.SetActive(false);
     }
 
     private ParticleSystem BuatVfxSilk()

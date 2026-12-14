@@ -586,11 +586,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LimauSilkHandler
   tagTitikGantung: GrapplePoint
-  jangkauanMaks: 10
-  radiusBidik: 0.5
-  lapisBidik:
-    serializedVersion: 2
-    m_Bits: 4294967295
   asalSutra: {fileID: 1950137033109422879}
   offsetTangan: {x: 0, y: 0.5, z: 0}
 --- !u!114 &1442849058313164261
@@ -656,7 +651,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LimauSilkSkill
   cooldownTembak: 0.4
   lepasDenganLompat: 1
-  kecepatanTarik: 6
+  kecepatanTarik: 8
   jarakSelesaiTarik: 1.5
   waktuMaksTarik: 5
   kecepatanTarikLimau: 9
@@ -716,6 +711,7 @@ MonoBehaviour:
   garis: {fileID: 44434105588148242}
   kecepatanTembak: 40
   vfxSilk: {fileID: 0}
+  vfxSilkPrefab: {fileID: 919132149155446097, guid: 5810f624a43085243b068fd79970e11e, type: 3}
   warnaSilk: {r: 0.35, g: 0.9, b: 1, a: 1}
   jumlahPartikelSilk: 18
   cahaya: {fileID: 6490901788271792236}
@@ -735,9 +731,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LimauHud
   tampil: 1
-  ukuran: 56
-  jarak: 10
-  margin: 24
+  ukuran: 78.4
+  jarak: 14
+  margin: 30
 --- !u!4 &5471485767937323780 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 211973962411012427, guid: ac69b659d20e3e845baeea8511ebe3b2, type: 3}

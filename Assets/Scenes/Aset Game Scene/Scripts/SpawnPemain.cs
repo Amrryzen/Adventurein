@@ -9,6 +9,9 @@ public class SpawnPemain : MonoBehaviour
     private const float PengaliKecepatanStage2 = 2f;
     private const float RadiusColliderStage2 = 0.633f;
     private const float PengaliLompatanStage2 = 2f;
+    private const float SkalaPemainStage3 = 4f;
+    private const float PengaliKecepatanStage3 = 3f;
+    private const float PengaliLompatanStage3 = 2f;
 
     public Transform[] titikSpawn;
     public string namaPrefab = "Player";
@@ -56,14 +59,29 @@ public class SpawnPemain : MonoBehaviour
 
     public static object[] BuatDataInstansiasiPemain()
     {
-        return SceneManager.GetActiveScene().name == "Stage2"
-            ? new object[]
+        string namaScene = SceneManager.GetActiveScene().name;
+        if (namaScene == "Stage3")
+        {
+            return new object[]
+            {
+                PlayerController.DataSkalaPemain,
+                SkalaPemainStage3,
+                PengaliKecepatanStage3,
+                PengaliLompatanStage3
+            };
+        }
+
+        if (namaScene == "Stage2")
+        {
+            return new object[]
             {
                 TinggiPemainStage2,
                 PengaliKecepatanStage2,
                 RadiusColliderStage2,
                 PengaliLompatanStage2
-            }
-            : null;
+            };
+        }
+
+        return null;
     }
 }

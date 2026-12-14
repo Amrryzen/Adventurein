@@ -207,6 +207,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 72
   jedaRespawn: 3
+  durasiKebalSemutMerah: 3
+  jedaKedipSemutMerah: 0.1
   model: {fileID: 4743022883890918404}
   animator: {fileID: 8601248770644184534}
   teksNama: {fileID: 7593597577728587854}
@@ -444,8 +446,9 @@ MonoBehaviour:
   triggerSteelIn: SteelIn
   triggerPukul: Smash
   vfxPukul: {fileID: 0}
+  vfxPukulPrefab: {fileID: 919132149155446097, guid: eba7930054205e14ab38ee1f65ca06d3, type: 3}
   auraSteel: {fileID: 0}
-  buatVfxRinganOtomatis: 1
+  buatVfxRinganOtomatis: 0
 --- !u!114 &4072473284403981996
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -525,9 +528,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DragonHud
   tampil: 1
-  ukuran: 56
-  jarak: 10
-  margin: 24
+  ukuran: 78.4
+  jarak: 14
+  margin: 30
 --- !u!1 &4153292828538800887
 GameObject:
   m_ObjectHideFlags: 0

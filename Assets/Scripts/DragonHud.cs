@@ -1,27 +1,18 @@
 using Photon.Pun;
 using UnityEngine;
 
-/// <summary>
-/// HUD minimalis sesuai GDD ("hanya ikon kecil untuk kemampuan: push, destroy, shield").
-/// Tiga ikon di bawah layar, hanya untuk Dragon milik pemain lokal:
-///  E PUSH  = menyala saat mendorong.
-///  Q SMASH = isi naik saat charge (kuning berdenyut = siap Hantaman Penuh), lalu cooldown mengisi lagi.
-///  C BAJA  = bar stamina; bingkai putih = jendela parry terbuka.
-/// Digambar dengan OnGUI tanpa aset.
-/// </summary>
+/// <summary>Leaf-shaped skill HUD for the local Dragon player.</summary>
 public class DragonHud : MonoBehaviour
 {
     [SerializeField] private bool tampil = true;
-    [SerializeField] private float ukuran = 56f;
-    [SerializeField] private float jarak = 10f;
-    [SerializeField] private float margin = 24f;
+    [SerializeField] private float ukuran = 78.4f;
+    [SerializeField] private float jarak = 14f;
+    [SerializeField] private float margin = 30f;
 
     private PhotonView view;
     private DragonSkillNetwork jaringan;
     private DragonDestroySkill smash;
     private DragonSteelSkinSkill baja;
-    private GUIStyle gayaTombol;
-    private GUIStyle gayaNama;
 
     private void Awake()
     {
@@ -35,21 +26,26 @@ public class DragonHud : MonoBehaviour
     {
         if (!tampil || view == null || !view.IsMine || PlayerController.PermainanSelesai) return;
 
-        SiapkanGaya();
-
-        float total = ukuran * 3f + jarak * 2f;
+        float skala = ukuran / 56f;
+        float lebarSkill = 116f * skala;
+        float tinggiSkill = 96f * skala;
+        float total = lebarSkill * 3f + jarak * 2f;
         float x = (Screen.width - total) * 0.5f;
-        float y = Screen.height - ukuran - margin;
+        float y = Screen.height - tinggiSkill - margin;
 
-        // PUSH
         bool push = jaringan != null && jaringan.IsAktif(DragonSkillType.Push);
-        string namaPush = jaringan != null && jaringan.ModeTarikAktif ? "TARIK" : "PUSH";
-        Slot(new Rect(x, y, ukuran, ukuran), "E", namaPush, new Color(0.2f, 0.8f, 1f),
-            push ? 1f : 0f, push, false);
+        bool menarik = jaringan != null && jaringan.ModeTarikAktif;
+        NatureSkillHudStyle.DrawLeafSkill(
+            new Rect(x, y, lebarSkill, tinggiSkill),
+            "E",
+            "Push",
+            push ? menarik ? "PULLING" : "PUSHING" : "READY",
+            new Color(0.49f, 0.68f, 0.43f),
+            push ? 1f : 0f,
+            push);
 
-        // SMASH
         float isiSmash = 0f;
-        Color warnaSmash = new Color(1f, 0.55f, 0.15f);
+        Color warnaSmash = new Color(0.79f, 0.48f, 0.27f);
         bool mengisi = smash != null && smash.Mengisi;
         if (smash != null)
         {
@@ -65,64 +61,181 @@ public class DragonHud : MonoBehaviour
                 warnaSmash.a = 0.55f;
             }
         }
-        Slot(new Rect(x + ukuran + jarak, y, ukuran, ukuran), "Q", "SMASH", warnaSmash, isiSmash, mengisi, false);
+        string statusSmash = mengisi
+            ? "CHARGING"
+            : smash != null && smash.CooldownNormal > 0.01f
+                ? "RECOVERING"
+                : "READY";
+        NatureSkillHudStyle.DrawLeafSkill(
+            new Rect(x + lebarSkill + jarak, y, lebarSkill, tinggiSkill),
+            "Q",
+            "Smash",
+            statusSmash,
+            warnaSmash,
+            isiSmash,
+            mengisi);
 
-        // BAJA
         bool aktif = baja != null && baja.Aktif;
         float stamina = baja != null ? baja.StaminaNormal : 0f;
-        Color warnaBaja = stamina < 0.25f ? new Color(1f, 0.35f, 0.3f) : new Color(0.75f, 0.78f, 0.85f);
-        Slot(new Rect(x + (ukuran + jarak) * 2f, y, ukuran, ukuran), "C", "BAJA", warnaBaja, stamina, aktif,
-             baja != null && baja.JendelaParryAktif);
+        Color warnaBaja = stamina < 0.25f
+            ? new Color(1f, 0.35f, 0.3f)
+            : new Color(0.65f, 0.72f, 0.49f);
+        bool parry = baja != null && baja.JendelaParryAktif;
+        NatureSkillHudStyle.DrawLeafSkill(
+            new Rect(x + (lebarSkill + jarak) * 2f, y, lebarSkill, tinggiSkill),
+            "C",
+            "Steel Skin",
+            parry ? "PARRY" : aktif ? "ACTIVE" : "READY",
+            warnaBaja,
+            stamina,
+            aktif || parry,
+            parry);
+    }
+}
+
+internal static class NatureSkillHudStyle
+{
+    private static GUIStyle gayaTombol;
+    private static GUIStyle gayaNama;
+    private static GUIStyle gayaStatus;
+    private static Texture2D teksturDaun;
+
+    public static void DrawLeafSkill(
+        Rect rect,
+        string tombol,
+        string nama,
+        string status,
+        Color warna,
+        float isi,
+        bool aktif,
+        bool parry = false)
+    {
+        float skala = rect.width / 116f;
+        SiapkanGaya(skala);
+        float pulse = aktif ? 0.84f + Mathf.PingPong(Time.unscaledTime * 0.55f, 0.16f) : 0f;
+        Color leafColor = aktif
+            ? Color.Lerp(warna, Color.white, pulse * 0.1f)
+            : Color.Lerp(warna, new Color(0.3f, 0.37f, 0.27f), 0.38f);
+        Rect leaf = new Rect(rect.center.x - 40f * skala, rect.y + 2f * skala,
+            80f * skala, 44f * skala);
+
+        DrawLeaf(new Rect(leaf.x + 1f * skala, leaf.y + 2f * skala, leaf.width, leaf.height),
+            new Color(0.015f, 0.03f, 0.02f, 0.45f), -4f);
+        if (aktif)
+        {
+            Color glow = leafColor;
+            glow.a = 0.18f + pulse * 0.08f;
+            DrawLeaf(new Rect(leaf.x - 3f * skala, leaf.y - 2f * skala,
+                leaf.width + 6f * skala, leaf.height + 4f * skala), glow, -4f);
+        }
+        DrawLeaf(leaf, leafColor, -4f);
+
+        Rect keyRect = new Rect(leaf.x, leaf.y + 7f * skala, leaf.width, 25f * skala);
+        LabelWithShadow(keyRect, tombol, gayaTombol, skala);
+
+        Rect track = new Rect(rect.center.x - 17f * skala, rect.y + 49f * skala,
+            34f * skala, 2f * skala);
+        Kotak(track, new Color(0.05f, 0.1f, 0.06f, 0.7f));
+        Kotak(new Rect(track.x, track.y, track.width * Mathf.Clamp01(isi), track.height),
+            aktif ? leafColor : Color.Lerp(leafColor, Color.white, 0.12f));
+
+        gayaNama.fontSize = Mathf.RoundToInt((nama.Length > 12 ? 12f : 14f) * skala);
+        LabelWithShadow(new Rect(rect.x, rect.y + 52f * skala, rect.width, 22f * skala),
+            nama, gayaNama, skala);
+        gayaStatus.normal.textColor = parry
+            ? new Color(1f, 0.88f, 0.57f)
+            : aktif ? leafColor : new Color(0.72f, 0.78f, 0.67f);
+        LabelWithShadow(new Rect(rect.x, rect.y + 76f * skala, rect.width, 15f * skala),
+            status, gayaStatus, skala);
     }
 
-    private void Slot(Rect r, string tombol, string nama, Color warna, float isi, bool aktif, bool bingkaiPutih)
+    private static void Kotak(Rect rect, Color warna)
     {
-        Kotak(r, new Color(0f, 0f, 0f, 0.55f));
-
-        float tinggiIsi = r.height * Mathf.Clamp01(isi);
-        Kotak(new Rect(r.x, r.yMax - tinggiIsi, r.width, tinggiIsi), warna);
-
-        if (aktif || bingkaiPutih)
-            Bingkai(r, bingkaiPutih ? Color.white : warna, 3f);
-
-        GUI.Label(new Rect(r.x, r.y + 2f, r.width, 22f), tombol, gayaTombol);
-        GUI.Label(new Rect(r.x, r.yMax - 16f, r.width, 16f), nama, gayaNama);
-    }
-
-    private static void Kotak(Rect r, Color warna)
-    {
-        Color lama = GUI.color;
+        Color warnaSebelumnya = GUI.color;
         GUI.color = warna;
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = lama;
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = warnaSebelumnya;
     }
 
-    private static void Bingkai(Rect r, Color warna, float tebal)
+    private static void LabelWithShadow(Rect rect, string text, GUIStyle style, float skala)
     {
-        Kotak(new Rect(r.x, r.y, r.width, tebal), warna);
-        Kotak(new Rect(r.x, r.yMax - tebal, r.width, tebal), warna);
-        Kotak(new Rect(r.x, r.y, tebal, r.height), warna);
-        Kotak(new Rect(r.xMax - tebal, r.y, tebal, r.height), warna);
+        Color sebelumnya = GUI.color;
+        GUI.color = new Color(0.015f, 0.025f, 0.018f, 0.8f);
+        GUI.Label(new Rect(rect.x, rect.y + skala, rect.width, rect.height), text, style);
+        GUI.color = Color.white;
+        GUI.Label(rect, text, style);
+        GUI.color = sebelumnya;
     }
 
-    private void SiapkanGaya()
+    public static void DrawLeaf(Rect rect, Color warna, float rotasi)
     {
-        if (gayaTombol != null) return;
-
-        gayaTombol = new GUIStyle(GUI.skin.label)
+        if (teksturDaun == null)
         {
-            alignment = TextAnchor.UpperCenter,
-            fontSize = 16,
-            fontStyle = FontStyle.Bold
-        };
-        gayaTombol.normal.textColor = Color.white;
+            const int lebar = 96;
+            const int tinggi = 56;
+            teksturDaun = new Texture2D(lebar, tinggi, TextureFormat.RGBA32, false)
+            {
+                hideFlags = HideFlags.HideAndDontSave,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
 
-        gayaNama = new GUIStyle(GUI.skin.label)
+            Color[] piksel = new Color[lebar * tinggi];
+            for (int y = 0; y < tinggi; y++)
+            for (int x = 0; x < lebar; x++)
+            {
+                float t = x / (lebar - 1f);
+                float ny = y / (tinggi - 1f) * 2f - 1f;
+                float tebalDaun = 0.5f * Mathf.Pow(Mathf.Sin(Mathf.PI * t), 0.78f);
+                float tepi = tebalDaun - Mathf.Abs(ny);
+                float alpha = Mathf.SmoothStep(0f, 1f, tepi * tinggi + 0.5f);
+                piksel[y * lebar + x] = new Color(1f, 1f, 1f, alpha);
+            }
+
+            teksturDaun.SetPixels(piksel);
+            teksturDaun.Apply();
+        }
+
+        Matrix4x4 matrixSebelumnya = GUI.matrix;
+        Color warnaSebelumnya = GUI.color;
+        GUIUtility.RotateAroundPivot(rotasi, rect.center);
+        GUI.color = warna;
+        GUI.DrawTexture(rect, teksturDaun);
+        GUI.color = new Color(warna.r * 0.58f, warna.g * 0.58f, warna.b * 0.58f, warna.a * 0.75f);
+        GUI.DrawTexture(new Rect(rect.x + rect.width * 0.13f, rect.center.y - rect.height * 0.018f,
+            rect.width * 0.74f, Mathf.Max(1f, rect.height * 0.035f)), Texture2D.whiteTexture);
+        GUI.color = warnaSebelumnya;
+        GUI.matrix = matrixSebelumnya;
+    }
+
+    private static void SiapkanGaya(float skala)
+    {
+        if (gayaTombol == null)
         {
-            alignment = TextAnchor.LowerCenter,
-            fontSize = 10,
-            fontStyle = FontStyle.Bold
-        };
-        gayaNama.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
+            gayaTombol = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold
+            };
+            gayaNama = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold,
+                clipping = TextClipping.Clip
+            };
+            gayaStatus = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold,
+                clipping = TextClipping.Clip
+            };
+            gayaTombol.normal.textColor = Color.white;
+            gayaNama.normal.textColor = new Color(0.95f, 0.94f, 0.84f);
+            gayaStatus.normal.textColor = new Color(0.72f, 0.78f, 0.67f);
+        }
+
+        gayaTombol.fontSize = Mathf.RoundToInt(16f * skala);
+        gayaNama.fontSize = Mathf.RoundToInt(14f * skala);
+        gayaStatus.fontSize = Mathf.RoundToInt(9f * skala);
     }
 }

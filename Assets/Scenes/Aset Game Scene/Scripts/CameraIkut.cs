@@ -9,6 +9,7 @@ public class CameraIkut : MonoBehaviour
     [SerializeField, Min(0f)] private float penurunanTinggiKamera = 0.5f;
     [SerializeField] private float halus = 6f;
     [SerializeField] private float sudutTurun;
+    [SerializeField, Min(0.1f)] private float durasiMulaiIntro = 0.6f;
     [SerializeField, Min(0.1f)] private float durasiIntro = 6f;
     [SerializeField, Min(0.1f)] private float durasiKembaliIntro = 1.2f;
     [SerializeField, Min(0.1f)] private float durasiSorotGerbang = 0.6f;
@@ -19,11 +20,18 @@ public class CameraIkut : MonoBehaviour
     [SerializeField, Min(0f)] private float offsetSampingGerbang = 4f;
     [SerializeField] private float tinggiKameraGerbang = 2.5f;
     [SerializeField] private float tinggiFokusGerbang = 1f;
+    [SerializeField] private AnimationCurve kurvaEaseInOut = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+    [SerializeField, Range(1f, 3f)] private float pengaliZoomSilk = 1.7f;
+    [SerializeField, Min(0.1f)] private float halusZoomSilk = 4f;
 
     private bool sedangCutscene;
+    private bool zoomSilkAktif;
     private bool inputDikunciSebelumnya;
     private bool irisBuka;
     private Transform gerbangMenungguCutscene;
+    private Camera kamera;
+    private float fovAwal;
+    private float ukuranOrthoAwal;
 
     private void OnEnable()
     {
@@ -47,6 +55,16 @@ public class CameraIkut : MonoBehaviour
 
     private void Awake()
     {
+        if (kurvaEaseInOut == null)
+            kurvaEaseInOut = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+
+        kamera = GetComponent<Camera>();
+        if (kamera != null)
+        {
+            fovAwal = kamera.fieldOfView;
+            ukuranOrthoAwal = kamera.orthographicSize;
+        }
+
         posisiZ = transform.position.z;
         posisiAwalKamera = transform.position;
         rotasiFollow = Quaternion.Euler(sudutTurun, 0f, 0f);
@@ -87,7 +105,7 @@ public class CameraIkut : MonoBehaviour
             home.transform.position.y,
             target.position.z
         );
-        transform.SetPositionAndRotation(posisiHome, arahMinusX);
+        yield return GerakkanKamera(posisiHome, arahMinusX, durasiMulaiIntro);
 
         Vector3 posisiAkhirIntro = new Vector3(
             target.position.x - offsetHorizontalIntro,
@@ -117,6 +135,8 @@ public class CameraIkut : MonoBehaviour
 
     private void LateUpdate()
     {
+        PerbaruiZoomSilk();
+
         if (target == null || sedangCutscene)
             return;
 
@@ -126,6 +146,33 @@ public class CameraIkut : MonoBehaviour
             halus * Time.deltaTime
         );
         transform.rotation = Quaternion.Euler(sudutTurun, 0f, 0f);
+    }
+
+    public void AturZoomSilk(bool aktif)
+    {
+        zoomSilkAktif = aktif;
+    }
+
+    private void PerbaruiZoomSilk()
+    {
+        if (kamera == null)
+            return;
+
+        float t = 1f - Mathf.Exp(-halusZoomSilk * Time.unscaledDeltaTime);
+        if (kamera.orthographic)
+        {
+            float ukuranTujuan = zoomSilkAktif
+                ? ukuranOrthoAwal * pengaliZoomSilk
+                : ukuranOrthoAwal;
+            kamera.orthographicSize = Mathf.Lerp(kamera.orthographicSize, ukuranTujuan, t);
+        }
+        else
+        {
+            float fovTujuan = zoomSilkAktif
+                ? fovAwal * pengaliZoomSilk
+                : fovAwal;
+            kamera.fieldOfView = Mathf.Lerp(kamera.fieldOfView, fovTujuan, t);
+        }
     }
 
     public void MulaiCutsceneGerbang(Transform gerbang)
@@ -172,7 +219,7 @@ public class CameraIkut : MonoBehaviour
         while (waktu < durasiAman)
         {
             waktu = Mathf.Min(waktu + Time.unscaledDeltaTime, durasiAman);
-            float t = Mathf.SmoothStep(0f, 1f, waktu / durasiAman);
+            float t = Mathf.Clamp01(kurvaEaseInOut.Evaluate(waktu / durasiAman));
             transform.SetPositionAndRotation(
                 Vector3.Lerp(posisiAwal, posisiTujuan, t),
                 Quaternion.Slerp(rotasiAwal, rotasiTujuan, t)

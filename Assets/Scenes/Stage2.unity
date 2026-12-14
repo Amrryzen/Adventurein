@@ -2661,7 +2661,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2132205775883838988, guid: c52b4c9c954869b4082e3490b6129642, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2132205775883838988, guid: c52b4c9c954869b4082e3490b6129642, type: 3}
       propertyPath: m_TagString
@@ -3125,7 +3125,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48848485ed9fca14981f5861f922bcdc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObject
-  vfxHancur: {fileID: 0}
+  vfxHancur: {fileID: 919132149155446097, guid: eba7930054205e14ab38ee1f65ca06d3, type: 3}
   saatHancur:
     m_PersistentCalls:
       m_Calls: []
@@ -3288,12 +3288,14 @@ MonoBehaviour:
   bouncer: {fileID: 8300000, guid: feb0926a035406440b04eefdd8dd5a7a, type: 3}
   buttonTap: {fileID: 8300000, guid: 65fd0fe9b344c3e418841574596cdf86, type: 3}
   checkpoint: {fileID: 8300000, guid: ba50e8288db829647874832e4edb1504, type: 3}
-  limauInflate: {fileID: 0}
-  limauSilk: {fileID: 0}
-  limauBioluminescence: {fileID: 0}
-  dragonSmash: {fileID: 0}
-  dragonSteelSkin: {fileID: 0}
-  dragonPush: {fileID: 0}
+  limauInflate: {fileID: 8300000, guid: 4ec60739b6a6b6d439fe67c3bab79a88, type: 3}
+  limauSilk: {fileID: 8300000, guid: 2d50bb1bf3e5ab64095b510578fdcede, type: 3}
+  limauBioluminescence: {fileID: 8300000, guid: 2e82d1ce281682d4bb03ce0885cff860, type: 3}
+  dragonSmash: {fileID: 8300000, guid: 875018ea7794eb142b9861b62ecf3793, type: 3}
+  dragonSteelSkin: {fileID: 8300000, guid: 3798b0650097c75459aef96c95c7bdcd, type: 3}
+  dragonPush: {fileID: 8300000, guid: e2a9445396ce6cd4aaca1b59b2364b78, type: 3}
+  birdWarning: {fileID: 8300000, guid: a31fb087d5e534c44965c561715ae4cf, type: 3}
+  wind: {fileID: 8300000, guid: 2ad061ef8f734f14e8cc648f9a5c6782, type: 3}
 --- !u!1001 &938535923
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4346,7 +4348,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48848485ed9fca14981f5861f922bcdc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObject
-  vfxHancur: {fileID: 0}
+  vfxHancur: {fileID: 919132149155446097, guid: eba7930054205e14ab38ee1f65ca06d3, type: 3}
   saatHancur:
     m_PersistentCalls:
       m_Calls: []
@@ -4753,6 +4755,7 @@ MonoBehaviour:
   penurunanTinggiKamera: 0
   halus: 6
   sudutTurun: 15
+  durasiMulaiIntro: 0.6
   durasiIntro: 5
   durasiKembaliIntro: 1
   durasiSorotGerbang: 0.6
@@ -4763,6 +4766,32 @@ MonoBehaviour:
   offsetSampingGerbang: 4
   tinggiKameraGerbang: 2.5
   tinggiFokusGerbang: 1
+  kurvaEaseInOut:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  pengaliZoomSilk: 1.7
+  halusZoomSilk: 4
 --- !u!81 &1332609859
 AudioListener:
   m_ObjectHideFlags: 0
@@ -5810,7 +5839,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48848485ed9fca14981f5861f922bcdc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObject
-  vfxHancur: {fileID: 0}
+  vfxHancur: {fileID: 919132149155446097, guid: eba7930054205e14ab38ee1f65ca06d3, type: 3}
   saatHancur:
     m_PersistentCalls:
       m_Calls: []
@@ -7027,6 +7056,59 @@ Transform:
   - {fileID: 1606054235}
   m_Father: {fileID: 967171478}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8217062491834576010
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8217062491834576011}
+  - component: {fileID: 8217062491834576012}
+  m_Layer: 0
+  m_Name: Home
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8217062491834576011
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8217062491834576010}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 315, y: 17.5, z: -10.416}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &8217062491834576012
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8217062491834576010}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 4, y: 8, z: 8}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -7040,3 +7122,4 @@ SceneRoots:
   - {fileID: 827376722}
   - {fileID: 2067492090}
   - {fileID: 2028807017}
+  - {fileID: 8217062491834576011}

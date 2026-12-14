@@ -20,6 +20,8 @@ public class LimauSkillNetwork : MonoBehaviourPunCallbacks
 
     public event Action SutraLepas;
 
+    public event Action<Vector3> SutraMeleset;
+
     public event Action InflateBounce;
 
     private readonly bool[] statusAktif = new bool[4];
@@ -60,6 +62,14 @@ public class LimauSkillNetwork : MonoBehaviourPunCallbacks
         photonView.RPC(nameof(RPC_SutraLepas), RpcTarget.Others);
     }
 
+    public void KirimSutraMeleset(Vector3 asal)
+    {
+        if (!photonView.IsMine) return;
+
+        SutraMeleset?.Invoke(asal);
+        photonView.RPC(nameof(RPC_SutraMeleset), RpcTarget.Others, asal);
+    }
+
     public void KirimInflateBounce(PhotonView pemainPemantul)
     {
         if (pemainPemantul == null || !pemainPemantul.IsMine) return;
@@ -89,6 +99,13 @@ public class LimauSkillNetwork : MonoBehaviourPunCallbacks
     {
         if (!PengirimAdalahOwner(info)) return;
         TerapkanSutraLepas();
+    }
+
+    [PunRPC]
+    private void RPC_SutraMeleset(Vector3 asal, PhotonMessageInfo info)
+    {
+        if (!PengirimAdalahOwner(info)) return;
+        SutraMeleset?.Invoke(asal);
     }
 
     [PunRPC]
